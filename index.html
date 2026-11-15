@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BIMframe</title>
+<meta name="description" content="BIMframe makes the case for Building Information Modelling in engineering. Explore a live 3D apartment building with structure, MEP services and clash detection.">
+<meta property="og:title" content="BIMframe">
+<meta property="og:description" content="Why BIM matters in engineering, with an interactive 3D building model.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0F1B2A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='3' y='3' width='22' height='22' fill='none' stroke='%230F1B2A' stroke-width='2.5'/%3E%3Cpath d='M3 14H25M14 3V25' stroke='%231749D6' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #EDF1F4; }
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#1749D6}
+a:hover{color:#0F2F95}
+a.btn:hover{filter:brightness(1.12)}
+.nav a{color:#0F1B2A;text-decoration:none}
+.nav a:hover{color:#1749D6;text-decoration:underline}
+.foot a{color:#9FB0C3;text-decoration:none}
+.foot a:hover{color:#FFFFFF;text-decoration:underline}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #1749D6;outline-offset:2px}
+.on-dark a:focus-visible,.on-dark button:focus-visible,.on-dark input:focus-visible{outline-color:#8DB0FF}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript><p style="font-family: system-ui, sans-serif; padding: 32px">BIMframe needs JavaScript to show the interactive 3D model.</p></noscript>
+<template id="tpl">
+<div id="top" style="font-family: Inter, system-ui, sans-serif; color: #0F1B2A; background: #EDF1F4; line-height: 1.5">
+
+<!-- NAV -->
+<header style="background: #F8FAFB; border-bottom: 1px solid #C9D2DB">
+<div style="max-width: 1200px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px">
+<a href="#top" aria-label="BIMframe home" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0F1B2A">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="3" width="22" height="22" fill="none" stroke="#0F1B2A" stroke-width="2"/><path d="M3 14H25M14 3V25" stroke="#1749D6" stroke-width="2"/></svg>
+<span style="font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.01em">BIMframe</span>
+</a>
+<nav class="nav" aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; font-size: 15px; font-weight: 500">
+<a href="#model" style="display: inline-block; padding: 12px 0">3D model</a>
+<a href="#why" style="display: inline-block; padding: 12px 0">Why BIM</a>
+<a href="#dimensions" style="display: inline-block; padding: 12px 0">What a model carries</a>
+<a href="#disciplines" style="display: inline-block; padding: 12px 0">Disciplines</a>
+<a href="#standards" style="display: inline-block; padding: 12px 0">Standards</a>
+<a href="#myths" style="display: inline-block; padding: 12px 0">Myths</a>
+<a class="btn" href="#join" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; background: #1749D6; color: #FFFFFF; font-weight: 600; border-radius: 2px">Join BIMframe</a>
+</nav>
+</div>
+</header>
+
+<!-- HERO -->
+<section style="background-color: #EDF1F4; background-image: linear-gradient(#E0E7ED 1px, transparent 1px), linear-gradient(90deg, #E0E7ED 1px, transparent 1px); background-size: 40px 40px">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 88px; display: flex; flex-wrap: wrap; align-items: center; gap: 56px">
+<div style="flex: 1 1 440px; min-width: 0; max-width: 600px">
+<div style="display: flex; align-items: center; gap: 10px; font: 500 13px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #1749D6">
+<span style="display: inline-block; width: 10px; height: 10px; background: #1749D6"></span>
+<span>BIM advocacy for engineers</span>
+</div>
+<h1 style="margin: 24px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(40px, 5vw, 68px); line-height: 1.04; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance">Build it twice. Once in the model, once on site.</h1>
+<p style="margin: 24px 0 0; max-width: 520px; font-size: 19px; line-height: 1.55; color: #36465A">BIMframe makes the case for Building Information Modelling in engineering. Fewer clashes, clearer decisions, and project data that stays useful long after handover.</p>
+<div style="margin-top: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px">
+<a class="btn" href="#model" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; background: #1749D6; color: #FFFFFF; font-weight: 600; font-size: 16px; text-decoration: none; border-radius: 2px">Explore the 3D model</a>
+<a href="#why" style="display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 16px; color: #0F1B2A">See why BIM matters &rarr;</a>
+</div>
+</div>
+<div style="flex: 1 1 480px; min-width: 0">
+<div style="background: #F8FAFB; border: 1px solid #C9D2DB; padding: 20px 20px 16px">
+<svg viewBox="0 0 640 520" role="img" aria-label="Elevation of a three-storey concrete frame where a duct riser passes through a beam and is flagged as a clash" style="width: 100%; height: auto; display: block">
+<defs>
+<pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12L12 0" stroke="#8796A8" stroke-width="1"/></pattern>
+</defs>
+<g stroke="#8796A8" stroke-width="1" stroke-dasharray="3 5" fill="none">
+<path d="M8 430H584"/><path d="M8 340H584"/><path d="M8 250H584"/><path d="M8 160H584"/>
+</g>
+<g font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11" fill="#4B5B70">
+<text x="8" y="424">&#177;0.000</text><text x="8" y="334">+3.600</text><text x="8" y="244">+7.200</text><text x="8" y="154">+10.800</text>
+</g>
+<g stroke="#8796A8" stroke-width="1" stroke-dasharray="14 4 2 4" fill="none">
+<path d="M70 88V492"/><path d="M230 88V492"/><path d="M390 88V492"/><path d="M550 88V492"/>
+</g>
+<g fill="#F8FAFB" stroke="#0F1B2A" stroke-width="1.5">
+<circle cx="70" cy="72" r="16"/><circle cx="230" cy="72" r="16"/><circle cx="390" cy="72" r="16"/><circle cx="550" cy="72" r="16"/>
+</g>
+<g font-family="'JetBrains Mono', ui-monospace, monospace" font-size="14" font-weight="700" fill="#0F1B2A" text-anchor="middle">
+<text x="70" y="77">A</text><text x="230" y="77">B</text><text x="390" y="77">C</text><text x="550" y="77">D</text>
+</g>
+<rect x="40" y="430" width="540" height="14" fill="url(#hatch)"/>
+<path d="M40 430H580" stroke="#0F1B2A" stroke-width="2"/>
+<g fill="#CFDBF3" stroke="#0F1B2A" stroke-width="1.5">
+<rect x="63" y="146" width="14" height="284"/><rect x="223" y="146" width="14" height="284"/><rect x="383" y="146" width="14" height="284"/><rect x="543" y="146" width="14" height="284"/>
+</g>
+<g fill="#AFC3EE" stroke="#0F1B2A" stroke-width="1.5">
+<rect x="70" y="146" width="480" height="14"/><rect x="70" y="236" width="480" height="14"/><rect x="70" y="326" width="480" height="14"/>
+</g>
+<path d="M298 176H322V296H470V320H298Z" fill="#BFE6E3" stroke="#1C7F78" stroke-width="1.5" stroke-linejoin="round"/>
+<rect x="298" y="236" width="24" height="14" fill="#D9382B"/>
+<circle cx="310" cy="243" r="26" fill="none" stroke="#D9382B" stroke-width="2"/>
+<path d="M329 225L404 128" stroke="#D9382B" stroke-width="1.5" fill="none"/>
+<rect x="404" y="96" width="200" height="40" fill="#F8FAFB" stroke="#D9382B" stroke-width="1.5"/>
+<text x="416" y="114" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11" font-weight="700" fill="#C62E22" letter-spacing="1.2">CLASH</text>
+<text x="416" y="129" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#0F1B2A">Duct riser &#215; Beam, level 2</text>
+<g stroke="#0F1B2A" stroke-width="1" fill="none">
+<path d="M70 488H550"/>
+<path d="M65 493L75 483"/><path d="M225 493L235 483"/><path d="M385 493L395 483"/><path d="M545 493L555 483"/>
+<path d="M596 160V430"/>
+<path d="M591 165L601 155"/><path d="M591 255L601 245"/><path d="M591 345L601 335"/><path d="M591 435L601 425"/>
+</g>
+<g font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11" fill="#4B5B70" text-anchor="middle">
+<text x="150" y="480">6400</text><text x="310" y="480">6400</text><text x="470" y="480">6400</text>
+<text transform="translate(612 205) rotate(-90)">3600</text>
+<text transform="translate(612 295) rotate(-90)">3600</text>
+<text transform="translate(612 385) rotate(-90)">3600</text>
+</g>
+</svg>
+<div style="margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; font-size: 13px; color: #4B5B70">
+<span style="font: 500 11px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase">Federated model, grid A to D, mm</span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="display: inline-block; width: 12px; height: 12px; background: #AFC3EE; border: 1.5px solid #0F1B2A"></span>Structure</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="display: inline-block; width: 12px; height: 12px; background: #BFE6E3; border: 1.5px solid #1C7F78"></span>MEP</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="display: inline-block; width: 12px; height: 12px; background: #D9382B"></span>Clash</span>
+</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- MODEL EXPLORER -->
+<section id="model" class="on-dark" style="background: #0F1B2A; color: #E7EDF3; border-top: 1px solid #1F2F44">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px">
+<div style="font: 500 13px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #8DB0FF">Model explorer</div>
+<h2 style="margin: 20px 0 0; max-width: 780px; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(32px, 3.8vw, 50px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; color: #FFFFFF">Turn the building over in your hands</h2>
+<p style="margin: 20px 0 0; max-width: 720px; font-size: 18px; line-height: 1.6; color: #B7C4D2">A stepped apartment block with round-column pilotis, cantilevered balconies, timber fins and planted roof terraces, modelled with its services in place: ducts, chilled water, sprinklers, cable trays and plant. Drag to orbit, switch disciplines on and off, pull the floors apart, and select any element to read its properties.</p>
+
+<div style="margin-top: 48px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<!-- controls -->
+<div style="flex: 1 1 280px; max-width: 360px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+<div style="background: #152538; border: 1px solid #2A3C52; padding: 20px">
+<div style="font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #9FB0C3">View</div>
+<div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ viewRows }}" as="b" hint-placeholder-count="4">
+<button type="button" onClick="{{ b.pick }}" aria-pressed="{{ b.on }}" style="flex: 1 1 60px; min-height: 44px; padding: 0 12px; cursor: pointer; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; border-radius: 2px; background: {{ b.bg }}; color: {{ b.fg }}; border: 1px solid {{ b.bd }}">{{ b.label }}</button>
+</sc-for>
+</div>
+<div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" onClick="{{ rotL }}" aria-label="Rotate left" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 1px solid #34485F; border-radius: 2px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5L7 12L14 19" fill="none" stroke="#E7EDF3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" onClick="{{ rotR }}" aria-label="Rotate right" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 1px solid #34485F; border-radius: 2px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5L17 12L10 19" fill="none" stroke="#E7EDF3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" onClick="{{ tiltUp }}" aria-label="Look from higher" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 1px solid #34485F; border-radius: 2px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14L12 7L19 14" fill="none" stroke="#E7EDF3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" onClick="{{ tiltDown }}" aria-label="Look from lower" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 1px solid #34485F; border-radius: 2px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10L12 17L19 10" fill="none" stroke="#E7EDF3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" onClick="{{ zoomOut }}" aria-label="Zoom out" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 1px solid #34485F; border-radius: 2px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19" fill="none" stroke="#E7EDF3" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<button type="button" onClick="{{ zoomIn }}" aria-label="Zoom in" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 1px solid #34485F; border-radius: 2px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19M12 5V19" fill="none" stroke="#E7EDF3" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+</div>
+</div>
+
+<div style="background: #152538; border: 1px solid #2A3C52; padding: 20px">
+<div style="font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #9FB0C3">Disciplines</div>
+<div style="margin-top: 8px; display: flex; flex-direction: column">
+<sc-for list="{{ layerRows }}" as="l" hint-placeholder-count="7">
+<button type="button" onClick="{{ l.toggle }}" aria-pressed="{{ l.on }}" style="width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0; text-align: left; cursor: pointer; background: transparent; border: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 500; color: {{ l.txt }}">
+<span style="flex: 0 0 18px; width: 18px; height: 18px; background: {{ l.fill }}; border: 2px solid {{ l.color }}"></span>
+<span style="flex: 1 1 auto; min-width: 0">{{ l.label }}</span>
+<span style="font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase">{{ l.state }}</span>
+</button>
+</sc-for>
+</div>
+</div>
+
+<div style="background: #152538; border: 1px solid #2A3C52; padding: 20px">
+<div style="font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #9FB0C3">Floors</div>
+<div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ storeyRows }}" as="b" hint-placeholder-count="5">
+<button type="button" onClick="{{ b.pick }}" aria-pressed="{{ b.on }}" style="flex: 1 1 70px; min-height: 44px; padding: 0 10px; cursor: pointer; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; border-radius: 2px; background: {{ b.bg }}; color: {{ b.fg }}; border: 1px solid {{ b.bd }}">{{ b.label }}</button>
+</sc-for>
+</div>
+<button type="button" onClick="{{ exploder.pick }}" aria-pressed="{{ exploder.on }}" style="margin-top: 8px; width: 100%; min-height: 44px; padding: 0 12px; cursor: pointer; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; border-radius: 2px; background: {{ exploder.bg }}; color: {{ exploder.fg }}; border: 1px solid {{ exploder.bd }}">{{ exploder.label }}</button>
+</div>
+
+</div>
+
+<!-- stage and readouts -->
+<div style="flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+<div id="model-stage" role="group" aria-label="Interactive 3D building model. Drag to rotate." onPointerDown="{{ onDown }}" onPointerMove="{{ onMove }}" onPointerUp="{{ onUp }}" onPointerCancel="{{ onUp }}" style="position: {{ stg.pos }}; inset: {{ stg.inset }}; z-index: {{ stg.z }}; display: flex; flex-direction: column; justify-content: center; background: #0B1522; border: {{ stg.bd }}; cursor: grab; touch-action: none; user-select: none">
+<svg viewBox="0 0 900 640" role="img" aria-label="Stepped apartment building with structure and services, shown in 3D" style="width: 100%; height: {{ stg.h }}; max-height: 100%; min-height: 0; display: block">
+<polygon points="{{ groundPts }}" fill="#101E30" stroke="#2A3C52" stroke-width="1"/>
+<sc-for list="{{ gridLines }}" as="g" hint-placeholder-count="7">
+<line x1="{{ g.x1 }}" y1="{{ g.y1 }}" x2="{{ g.x2 }}" y2="{{ g.y2 }}" stroke="#34485F" stroke-width="1" stroke-dasharray="6 5"/>
+</sc-for>
+<sc-for list="{{ gridLabels }}" as="t" hint-placeholder-count="7">
+<text x="{{ t.x }}" y="{{ t.y }}" fill="#8DB0FF" font-size="13" font-weight="700" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace">{{ t.label }}</text>
+</sc-for>
+<sc-for list="{{ faces }}" as="f" hint-placeholder-count="300">
+<polygon data-id="{{ f.id }}" points="{{ f.pts }}" fill="{{ f.fill }}" stroke="rgba(8,16,28,0.55)" stroke-width="0.6" stroke-linejoin="round"/>
+</sc-for>
+<sc-for list="{{ clashFaces }}" as="f" hint-placeholder-count="12">
+<polygon data-id="{{ f.id }}" points="{{ f.pts }}" fill="rgba(255,23,68,0.55)" stroke="#FFFFFF" stroke-width="1" stroke-linejoin="round"/>
+</sc-for>
+<sc-for list="{{ selFaces }}" as="f" hint-placeholder-count="3">
+<polygon points="{{ f.pts }}" fill="none" stroke="#FFD166" stroke-width="2.6" stroke-linejoin="round"/>
+</sc-for>
+<sc-for list="{{ triad }}" as="a" hint-placeholder-count="3">
+<line x1="70" y1="590" x2="{{ a.x2 }}" y2="{{ a.y2 }}" stroke="{{ a.color }}" stroke-width="2.5" stroke-linecap="round"/>
+</sc-for>
+<sc-for list="{{ triad }}" as="a" hint-placeholder-count="3">
+<text x="{{ a.lx }}" y="{{ a.ly }}" fill="{{ a.color }}" font-size="12" font-weight="700" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace">{{ a.label }}</text>
+</sc-for>
+</svg>
+<div style="position: absolute; left: 16px; top: 14px; right: 150px; pointer-events: none; font: 500 11px/1.5 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase; color: #9FB0C3"><div>Drag to orbit &middot; click to select &middot; <span>{{ stats.shown }}</span> <span>elements</span></div>
+<sc-if value="{{ hasInfo }}" hint-placeholder-val="{{ false }}"><div style="color: #FFD166"><span>{{ info.name }}</span> &middot; <span>{{ info.spec }}</span> &middot; <span>{{ info.floor }}</span></div></sc-if></div>
+<button type="button" onClick="{{ toggleFull }}" onPointerDown="{{ stop }}" aria-label="{{ stg.label }}" style="position: absolute; right: 12px; top: 10px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; cursor: pointer; background: rgba(21,37,56,0.92); color: #E7EDF3; border: 1px solid #34485F; border-radius: 2px; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600">
+<sc-if value="{{ notFull }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15" fill="none" stroke="#E7EDF3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></sc-if>
+<sc-if value="{{ full }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4V9H4M20 9H15V4M15 20V15H20M4 15H9V20" fill="none" stroke="#E7EDF3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></sc-if>
+<span>{{ stg.label }}</span>
+</button>
+<sc-if value="{{ full }}" hint-placeholder-val="{{ false }}">
+<div onPointerDown="{{ stop }}" style="position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: rgba(15,27,42,0.92); border: 1px solid #2A3C52; cursor: default">
+<sc-for list="{{ viewRows }}" as="b" hint-placeholder-count="4">
+<button type="button" onClick="{{ b.pick }}" aria-pressed="{{ b.on }}" style="min-height: 44px; padding: 0 14px; cursor: pointer; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; border-radius: 2px; background: {{ b.bg }}; color: {{ b.fg }}; border: 1px solid {{ b.bd }}">{{ b.label }}</button>
+</sc-for>
+<button type="button" onClick="{{ zoomOut }}" aria-label="Zoom out" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 1px solid #34485F; border-radius: 2px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19" fill="none" stroke="#E7EDF3" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<button type="button" onClick="{{ zoomIn }}" aria-label="Zoom in" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; border: 1px solid #34485F; border-radius: 2px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19M12 5V19" fill="none" stroke="#E7EDF3" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<button type="button" onClick="{{ exploder.pick }}" aria-pressed="{{ exploder.on }}" style="min-height: 44px; padding: 0 14px; cursor: pointer; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; border-radius: 2px; background: {{ exploder.bg }}; color: {{ exploder.fg }}; border: 1px solid {{ exploder.bd }}">{{ exploder.label }}</button>
+<sc-for list="{{ storeyRows }}" as="b" hint-placeholder-count="5">
+<button type="button" onClick="{{ b.pick }}" aria-pressed="{{ b.on }}" style="min-height: 44px; padding: 0 12px; cursor: pointer; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; border-radius: 2px; background: {{ b.bg }}; color: {{ b.fg }}; border: 1px solid {{ b.bd }}">{{ b.label }}</button>
+</sc-for>
+<sc-for list="{{ layerRows }}" as="l" hint-placeholder-count="7">
+<button type="button" onClick="{{ l.toggle }}" aria-pressed="{{ l.on }}" style="min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; cursor: pointer; background: transparent; border: 1px solid #34485F; border-radius: 2px; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 500; color: {{ l.txt }}">
+<span style="flex: 0 0 14px; width: 14px; height: 14px; background: {{ l.fill }}; border: 2px solid {{ l.color }}"></span>
+<span>{{ l.label }}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 300px; min-width: 0; background: #152538; border: 1px solid #2A3C52; padding: 24px">
+<div style="font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #9FB0C3">Element properties</div>
+<sc-if value="{{ hasInfo }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 16px; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 24px; font-weight: 600; color: #FFFFFF">{{ info.name }}</div>
+<div style="margin-top: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 15px">
+<div style="display: flex; justify-content: space-between; gap: 16px"><span style="color: #9FB0C3">Type</span><span style="text-align: right">{{ info.spec }}</span></div>
+<div style="display: flex; justify-content: space-between; gap: 16px"><span style="color: #9FB0C3">Discipline</span><span style="text-align: right">{{ info.disc }}</span></div>
+<div style="display: flex; justify-content: space-between; gap: 16px"><span style="color: #9FB0C3">Level</span><span style="text-align: right">{{ info.floor }}</span></div>
+</div>
+</sc-if>
+<sc-if value="{{ noInfo }}" hint-placeholder-val="{{ true }}">
+<p style="margin: 16px 0 0; font-size: 15px; line-height: 1.6; color: #B7C4D2">Select a column, beam, duct, pipe or any other element in the model to read its type, discipline and level.</p>
+</sc-if>
+</div>
+
+<div style="flex: 1 1 300px; min-width: 0; background: #152538; border: 1px solid #2A3C52; padding: 24px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<div style="font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #9FB0C3">Clash report</div>
+<div style="font: 700 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.08em; color: #FF6B88"><span>{{ stats.clashes }}</span> <span>FOUND</span></div>
+</div>
+<sc-if value="{{ hasClash }}" hint-placeholder-val="{{ true }}">
+<div style="margin-top: 8px; display: flex; flex-direction: column">
+<sc-for list="{{ clashRows }}" as="r" hint-placeholder-count="6">
+<button type="button" onClick="{{ r.pick }}" style="width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0; text-align: left; cursor: pointer; background: transparent; border: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; color: #E7EDF3">
+<span style="flex: 0 0 10px; width: 10px; height: 10px; background: #FF1744"></span>
+<span style="flex: 1 1 auto; min-width: 0">{{ r.label }}</span>
+<span style="flex: 0 0 auto; font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; color: #9FB0C3">{{ r.floor }}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ noClash }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 16px 0 0; font-size: 15px; line-height: 1.6; color: #B7C4D2">No clashes on the floors currently shown.</p>
+</sc-if>
+</div>
+</div>
+
+<p style="margin: 0; font-size: 14px; line-height: 1.6; color: #9FB0C3">Sample model for illustration. Sizes are typical values, not design data. Clashes are found by testing each service run against the beams and columns on its floor.</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- WHY BIM -->
+<section id="why" style="background: #F8FAFB; border-top: 1px solid #C9D2DB">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px">
+<div style="font: 500 13px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #1749D6">Why BIM</div>
+<h2 style="margin: 20px 0 0; max-width: 780px; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(32px, 3.8vw, 50px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance">Drawings can disagree with each other. A model cannot.</h2>
+<p style="margin: 20px 0 0; max-width: 700px; font-size: 18px; line-height: 1.6; color: #36465A">On a drawing set, the plan, the section and the schedule are separate files that someone has to keep in agreement. In a BIM model they are three views of the same data, so a change made once shows up everywhere it matters.</p>
+
+<div style="margin-top: 56px; border-bottom: 1px solid #C9D2DB">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 32px; padding: 0 0 16px">
+<div style="flex: 0 0 150px"></div>
+<div style="flex: 1 1 280px; min-width: 0; font: 500 12px/1.2 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #4B5B70">Drawing-based delivery</div>
+<div style="flex: 1 1 280px; min-width: 0; font: 700 12px/1.2 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #1749D6">Model-based delivery</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px 32px; padding: 28px 0; border-top: 1px solid #C9D2DB">
+<div style="flex: 0 0 150px; font: 500 13px/1.4 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase">Coordination</div>
+<div style="flex: 1 1 280px; min-width: 0; font-size: 17px; color: #4B5B70">Disciplines overlay 2D sheets and spot conflicts by eye, often once construction has started.</div>
+<div style="flex: 1 1 280px; min-width: 0; font-size: 17px; font-weight: 500">Disciplines federate their models and run clash detection before anything is ordered or poured.</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px 32px; padding: 28px 0; border-top: 1px solid #C9D2DB">
+<div style="flex: 0 0 150px; font: 500 13px/1.4 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase">Quantities</div>
+<div style="flex: 1 1 280px; min-width: 0; font-size: 17px; color: #4B5B70">Takeoffs are counted from PDFs, then recounted every time a sheet changes.</div>
+<div style="flex: 1 1 280px; min-width: 0; font-size: 17px; font-weight: 500">Quantities are read from model elements and update when the design does.</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px 32px; padding: 28px 0; border-top: 1px solid #C9D2DB">
+<div style="flex: 0 0 150px; font: 500 13px/1.4 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase">Changes</div>
+<div style="flex: 1 1 280px; min-width: 0; font-size: 17px; color: #4B5B70">A revision means finding every sheet it touches and hoping none are missed.</div>
+<div style="flex: 1 1 280px; min-width: 0; font-size: 17px; font-weight: 500">Change an element once. Every view, schedule and section reflects it.</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px 32px; padding: 28px 0; border-top: 1px solid #C9D2DB">
+<div style="flex: 0 0 150px; font: 500 13px/1.4 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase">Handover</div>
+<div style="flex: 1 1 280px; min-width: 0; font-size: 17px; color: #4B5B70">As-built information sits in scattered files that rarely match the finished building.</div>
+<div style="flex: 1 1 280px; min-width: 0; font-size: 17px; font-weight: 500">A structured model with asset data passes to the owner for operation and maintenance.</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- DIMENSIONS -->
+<section id="dimensions" class="on-dark" style="background: #0F1B2A; color: #E7EDF3">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px">
+<div style="font: 500 13px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #8DB0FF">What a model carries</div>
+<h2 style="margin: 20px 0 0; max-width: 780px; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(32px, 3.8vw, 50px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; color: #FFFFFF">One model, four kinds of information</h2>
+<p style="margin: 20px 0 0; max-width: 700px; font-size: 18px; line-height: 1.6; color: #B7C4D2">BIM is often called 3D, but geometry is only the start. Each added dimension attaches a new question the project team can answer from the same model. Select a dimension to see what it adds.</p>
+
+<div style="margin-top: 48px; display: flex; flex-wrap: wrap; gap: 24px">
+<div style="flex: 1 1 300px; max-width: 380px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ tabs }}" as="tab" hint-placeholder-count="4">
+<sc-if value="{{ tab.on }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ tab.pick }}" aria-pressed="true" style="width: 100%; min-height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 20px; text-align: left; cursor: pointer; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 19px; font-weight: 600; background: #8DB0FF; color: #0F1B2A; border: 1px solid #8DB0FF; border-radius: 2px">
+<span style="flex: 0 0 36px; font: 700 15px/1 'JetBrains Mono', ui-monospace, monospace">{{ tab.code }}</span>
+<span>{{ tab.name }}</span>
+</button>
+</sc-if>
+<sc-if value="{{ tab.off }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ tab.pick }}" aria-pressed="false" style="width: 100%; min-height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 20px; text-align: left; cursor: pointer; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 19px; font-weight: 600; background: transparent; color: #E7EDF3; border: 1px solid #34485F; border-radius: 2px">
+<span style="flex: 0 0 36px; font: 700 15px/1 'JetBrains Mono', ui-monospace, monospace; color: #8DB0FF">{{ tab.code }}</span>
+<span>{{ tab.name }}</span>
+</button>
+</sc-if>
+</sc-for>
+</div>
+<div style="flex: 2 1 420px; min-width: 0; min-height: 380px; background: #152538; border: 1px solid #2A3C52; padding: 40px">
+<div style="font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 88px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; color: #8DB0FF">{{ active.code }}</div>
+<h3 style="margin: 20px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 28px; line-height: 1.2; font-weight: 600; color: #FFFFFF">{{ active.title }}</h3>
+<p style="margin: 12px 0 0; max-width: 560px; font-size: 18px; line-height: 1.6; color: #C5D1DE">{{ active.body }}</p>
+<ul style="margin: 28px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ active.points }}" as="pt" hint-placeholder-count="3">
+<li style="display: flex; align-items: flex-start; gap: 14px; font-size: 17px; color: #E7EDF3">
+<span style="flex: 0 0 10px; width: 10px; height: 10px; margin-top: 8px; background: #8DB0FF"></span>
+<span>{{ pt.text }}</span>
+</li>
+</sc-for>
+</ul>
+</div>
+</div>
+<p style="margin: 28px 0 0; font-size: 14px; color: #9FB0C3">Dimension naming varies between organisations. 6D is most often used for facility management data.</p>
+</div>
+</section>
+
+<!-- DISCIPLINES -->
+<section id="disciplines" style="background: #EDF1F4">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px">
+<div style="font: 500 13px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #1749D6">Disciplines</div>
+<h2 style="margin: 20px 0 0; max-width: 780px; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(32px, 3.8vw, 50px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance">Every discipline works from the same model</h2>
+<p style="margin: 20px 0 0; max-width: 700px; font-size: 18px; line-height: 1.6; color: #36465A">Coordination used to mean meetings and overlaid sheets. With shared models, each trade can see what the others have drawn and design around it.</p>
+<div style="margin-top: 48px; display: flex; flex-wrap: wrap; gap: 20px">
+<div style="flex: 1 1 250px; min-width: 0; background: #F8FAFB; border: 1px solid #C9D2DB; padding: 28px">
+<div style="display: flex; align-items: center; gap: 10px; font: 700 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; color: #4B5B70"><span style="display: inline-block; width: 14px; height: 14px; background: #8796A8"></span>ARC</div>
+<h3 style="margin: 20px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 22px; font-weight: 600">Architecture</h3>
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 1.6; color: #36465A">Test layouts, areas and options early, then issue sheets that match the model they came from.</p>
+</div>
+<div style="flex: 1 1 250px; min-width: 0; background: #F8FAFB; border: 1px solid #C9D2DB; padding: 28px">
+<div style="display: flex; align-items: center; gap: 10px; font: 700 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; color: #4B5B70"><span style="display: inline-block; width: 14px; height: 14px; background: #AFC3EE; border: 1.5px solid #0F1B2A"></span>STR</div>
+<h3 style="margin: 20px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 22px; font-weight: 600">Structural</h3>
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 1.6; color: #36465A">Coordinate frames, slabs and reinforcement with other trades, and keep analysis and documentation in step.</p>
+</div>
+<div style="flex: 1 1 250px; min-width: 0; background: #F8FAFB; border: 1px solid #C9D2DB; padding: 28px">
+<div style="display: flex; align-items: center; gap: 10px; font: 700 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; color: #4B5B70"><span style="display: inline-block; width: 14px; height: 14px; background: #BFE6E3; border: 1.5px solid #1C7F78"></span>MEP</div>
+<h3 style="margin: 20px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 22px; font-weight: 600">Mechanical, electrical, plumbing</h3>
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 1.6; color: #36465A">Route ducts, pipes and cable trays through real clearances instead of discovering the beam on site.</p>
+</div>
+<div style="flex: 1 1 250px; min-width: 0; background: #F8FAFB; border: 1px solid #C9D2DB; padding: 28px">
+<div style="display: flex; align-items: center; gap: 10px; font: 700 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; color: #4B5B70"><span style="display: inline-block; width: 14px; height: 14px; background: #E5CF9E; border: 1.5px solid #7A5A14"></span>CIV</div>
+<h3 style="margin: 20px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 22px; font-weight: 600">Civil and infrastructure</h3>
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 1.6; color: #36465A">Model terrain, corridors and utilities together so crossings and conflicts show up at design stage.</p>
+</div>
+</div>
+<div style="margin-top: 20px; background: #DDE6F8; border: 1px solid #B6C7EC; padding: 32px; display: flex; flex-wrap: wrap; gap: 12px 40px; align-items: baseline">
+<h3 style="flex: 0 1 320px; min-width: 0; margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 24px; line-height: 1.2; font-weight: 600">In seismic regions, accuracy is not optional</h3>
+<p style="flex: 1 1 360px; min-width: 0; margin: 0; font-size: 17px; line-height: 1.6; color: #1F2E44">Member sizes, reinforcement and openings in structural elements need to be right before they are built. A coordinated model gives engineers one place to check them against every other trade.</p>
+</div>
+</div>
+</section>
+
+<!-- LIFECYCLE -->
+<section id="lifecycle" style="background: #F8FAFB; border-top: 1px solid #C9D2DB">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px">
+<div style="font: 500 13px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #1749D6">Lifecycle</div>
+<h2 style="margin: 20px 0 0; max-width: 780px; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(32px, 3.8vw, 50px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance">Value shows up at every stage of a building&rsquo;s life</h2>
+<div style="margin-top: 56px; display: flex; flex-wrap: wrap; gap: 32px 24px">
+<div style="flex: 1 1 190px; min-width: 0; border-top: 2px solid #0F1B2A; padding-top: 20px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 21px; font-weight: 600">Concept</h3>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.6; color: #36465A">Massing and feasibility studies tested against the site and the brief.</p>
+</div>
+<div style="flex: 1 1 190px; min-width: 0; border-top: 2px solid #0F1B2A; padding-top: 20px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 21px; font-weight: 600">Design</h3>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.6; color: #36465A">Coordinated models across disciplines, with drawings generated from them.</p>
+</div>
+<div style="flex: 1 1 190px; min-width: 0; border-top: 2px solid #0F1B2A; padding-top: 20px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 21px; font-weight: 600">Construction</h3>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.6; color: #36465A">Clash-checked coordination, sequencing and quantities for procurement.</p>
+</div>
+<div style="flex: 1 1 190px; min-width: 0; border-top: 2px solid #0F1B2A; padding-top: 20px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 21px; font-weight: 600">Handover</h3>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.6; color: #36465A">A verified as-built model and asset data delivered to the owner.</p>
+</div>
+<div style="flex: 1 1 190px; min-width: 0; border-top: 2px solid #1749D6; padding-top: 20px">
+<h3 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 21px; font-weight: 600; color: #1749D6">Operation</h3>
+<p style="margin: 10px 0 0; font-size: 15px; line-height: 1.6; color: #36465A">Maintenance, refurbishment and space planning start from accurate data.</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- STANDARDS -->
+<section id="standards" style="background: #EDF1F4">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px">
+<div style="font: 500 13px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #1749D6">Standards</div>
+<h2 style="margin: 20px 0 0; max-width: 780px; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(32px, 3.8vw, 50px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance">Open standards keep project information usable</h2>
+<p style="margin: 20px 0 0; max-width: 700px; font-size: 18px; line-height: 1.6; color: #36465A">A model is only as useful as the agreements behind it. These are the references most teams build their BIM practice on.</p>
+<div style="margin-top: 48px; display: flex; flex-wrap: wrap; gap: 20px">
+<div style="flex: 1 1 250px; min-width: 0; background: #F8FAFB; border: 1px solid #C9D2DB; padding: 28px">
+<div style="font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; color: #1749D6">ISO 19650</div>
+<p style="margin: 14px 0 0; font-size: 16px; line-height: 1.6; color: #36465A">The international standard for organising and managing information about buildings and civil works with BIM, from briefing through operation.</p>
+</div>
+<div style="flex: 1 1 250px; min-width: 0; background: #F8FAFB; border: 1px solid #C9D2DB; padding: 28px">
+<div style="font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; color: #1749D6">IFC</div>
+<p style="margin: 14px 0 0; font-size: 16px; line-height: 1.6; color: #36465A">An open file format, maintained by buildingSMART, for exchanging model data between software from different vendors.</p>
+</div>
+<div style="flex: 1 1 250px; min-width: 0; background: #F8FAFB; border: 1px solid #C9D2DB; padding: 28px">
+<div style="font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; color: #1749D6">LOD / LOI</div>
+<p style="margin: 14px 0 0; font-size: 16px; line-height: 1.6; color: #36465A">Conventions for how much geometry and how much information an element should carry at each stage of the project.</p>
+</div>
+<div style="flex: 1 1 250px; min-width: 0; background: #F8FAFB; border: 1px solid #C9D2DB; padding: 28px">
+<div style="font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; color: #1749D6">COBie</div>
+<p style="margin: 14px 0 0; font-size: 16px; line-height: 1.6; color: #36465A">A structured, spreadsheet-style format for handing over asset information to the people who will operate the building.</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- SCAN TO BIM -->
+<section id="scan" style="background: #F8FAFB; border-top: 1px solid #C9D2DB">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
+<div style="flex: 1 1 420px; min-width: 0">
+<div style="font: 500 13px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #1749D6">Existing buildings</div>
+<h2 style="margin: 20px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(32px, 3.8vw, 50px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance">Existing buildings need models too</h2>
+<p style="margin: 20px 0 0; max-width: 560px; font-size: 18px; line-height: 1.6; color: #36465A">Laser scans and photogrammetry capture what is actually standing. Scan-to-BIM turns that point cloud into an editable model, so teams design against reality instead of old drawings.</p>
+<ul style="margin: 28px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px">
+<li style="display: flex; align-items: flex-start; gap: 14px; font-size: 17px"><span style="flex: 0 0 10px; width: 10px; height: 10px; margin-top: 8px; background: #1749D6"></span><span>Renovation and retrofit without re-measuring by hand</span></li>
+<li style="display: flex; align-items: flex-start; gap: 14px; font-size: 17px"><span style="flex: 0 0 10px; width: 10px; height: 10px; margin-top: 8px; background: #1749D6"></span><span>Documentation of heritage and ageing structures</span></li>
+<li style="display: flex; align-items: flex-start; gap: 14px; font-size: 17px"><span style="flex: 0 0 10px; width: 10px; height: 10px; margin-top: 8px; background: #1749D6"></span><span>As-built checks during construction</span></li>
+</ul>
+</div>
+<div style="flex: 1 1 420px; min-width: 0; background: #EDF1F4; border: 1px solid #C9D2DB; padding: 28px">
+<svg viewBox="0 0 520 230" role="img" aria-label="A dotted point cloud outline of a building on the left, an arrow, and a solid modelled building on the right" style="width: 100%; height: auto; display: block">
+<path d="M30 190V60H150V190M30 60L90 20L150 60M70 190V130H110V190" fill="none" stroke="#4B5B70" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 11"/>
+<path d="M190 110H310M296 96L312 110L296 124" fill="none" stroke="#1749D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(340 0)">
+<path d="M30 190V60H150V190H30Z" fill="#CFDBF3" stroke="#0F1B2A" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M30 60L90 20L150 60Z" fill="#AFC3EE" stroke="#0F1B2A" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M70 190V130H110V190Z" fill="#F8FAFB" stroke="#0F1B2A" stroke-width="2.5" stroke-linejoin="round"/>
+</g>
+<g font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" fill="#4B5B70" text-anchor="middle" letter-spacing="1.2">
+<text x="90" y="216">POINT CLOUD</text><text x="430" y="216">BIM MODEL</text>
+</g>
+</svg>
+</div>
+</div>
+</section>
+
+<!-- MYTHS -->
+<section id="myths" style="background: #EDF1F4; border-top: 1px solid #C9D2DB">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px">
+<div style="font: 500 13px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #1749D6">Myths</div>
+<h2 style="margin: 20px 0 0; max-width: 780px; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(32px, 3.8vw, 50px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance">Four things people get wrong about BIM</h2>
+<div style="margin-top: 48px; border-bottom: 1px solid #C9D2DB">
+<div style="display: flex; flex-wrap: wrap; gap: 12px 40px; padding: 28px 0; border-top: 1px solid #C9D2DB">
+<div style="flex: 1 1 320px; min-width: 0">
+<div style="font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; color: #4B5B70">MYTH</div>
+<p style="margin: 10px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 24px; line-height: 1.25; font-weight: 600; color: #4B5B70">&ldquo;BIM is just 3D modelling.&rdquo;</p>
+</div>
+<div style="flex: 1.4 1 360px; min-width: 0">
+<div style="font: 700 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; color: #1749D6">REALITY</div>
+<p style="margin: 10px 0 0; font-size: 17px; line-height: 1.6">Geometry is one layer. BIM is a way of working with structured, shared information, and the model is its main output.</p>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px 40px; padding: 28px 0; border-top: 1px solid #C9D2DB">
+<div style="flex: 1 1 320px; min-width: 0">
+<div style="font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; color: #4B5B70">MYTH</div>
+<p style="margin: 10px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 24px; line-height: 1.25; font-weight: 600; color: #4B5B70">&ldquo;BIM is only for large projects.&rdquo;</p>
+</div>
+<div style="flex: 1.4 1 360px; min-width: 0">
+<div style="font: 700 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; color: #1749D6">REALITY</div>
+<p style="margin: 10px 0 0; font-size: 17px; line-height: 1.6">Small buildings benefit from coordinated drawings and reliable quantities too. The method scales down; discipline matters more than budget.</p>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px 40px; padding: 28px 0; border-top: 1px solid #C9D2DB">
+<div style="flex: 1 1 320px; min-width: 0">
+<div style="font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; color: #4B5B70">MYTH</div>
+<p style="margin: 10px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 24px; line-height: 1.25; font-weight: 600; color: #4B5B70">&ldquo;BIM costs more.&rdquo;</p>
+</div>
+<div style="flex: 1.4 1 360px; min-width: 0">
+<div style="font: 700 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; color: #1749D6">REALITY</div>
+<p style="margin: 10px 0 0; font-size: 17px; line-height: 1.6">It moves effort earlier, when changes are cheap, instead of paying for rework when they are not.</p>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px 40px; padding: 28px 0; border-top: 1px solid #C9D2DB">
+<div style="flex: 1 1 320px; min-width: 0">
+<div style="font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; color: #4B5B70">MYTH</div>
+<p style="margin: 10px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 24px; line-height: 1.25; font-weight: 600; color: #4B5B70">&ldquo;The software is the hard part.&rdquo;</p>
+</div>
+<div style="flex: 1.4 1 360px; min-width: 0">
+<div style="font: 700 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; color: #1749D6">REALITY</div>
+<p style="margin: 10px 0 0; font-size: 17px; line-height: 1.6">Agreed naming, responsibilities and information requirements are harder than learning any tool. That is what ISO 19650 organises.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- JOIN -->
+<section id="join" class="on-dark" style="background: #0F1B2A; color: #E7EDF3">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
+<div style="flex: 1 1 420px; min-width: 0">
+<div style="font: 500 13px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #8DB0FF">Join BIMframe</div>
+<h2 style="margin: 20px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(32px, 3.8vw, 50px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; color: #FFFFFF">Help make BIM the default</h2>
+<p style="margin: 20px 0 0; max-width: 520px; font-size: 18px; line-height: 1.6; color: #B7C4D2">Get field notes on BIM practice, standards and case studies. Pass what works to the engineers around you.</p>
+</div>
+<div style="flex: 1 1 380px; min-width: 0; background: #152538; border: 1px solid #2A3C52; padding: 32px">
+<label for="email" style="display: block; font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #9FB0C3">Email address</label>
+<div style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 12px">
+<input id="email" type="email" placeholder="you@company.com" style="flex: 1 1 220px; min-width: 0; height: 52px; padding: 0 16px; background: #0F1B2A; color: #E7EDF3; border: 1px solid #3A4F69; border-radius: 2px; font-family: Inter, system-ui, sans-serif; font-size: 16px">
+<button type="button" onClick="{{ subscribe }}" style="flex: 0 0 auto; height: 52px; padding: 0 26px; background: #8DB0FF; color: #0F1B2A; border: 1px solid #8DB0FF; border-radius: 2px; font-family: Inter, system-ui, sans-serif; font-size: 16px; font-weight: 600; cursor: pointer">Subscribe</button>
+</div>
+<p role="status" style="margin: 16px 0 0; font-size: 14px; color: #9FB0C3">{{ subNote }}</p>
+</div>
+</div>
+</section>
+
+<!-- FOOTER -->
+<footer class="foot on-dark" style="background: #0A131E; color: #9FB0C3">
+<div style="max-width: 1200px; margin: 0 auto; padding: 64px 32px 32px">
+<div style="display: flex; flex-wrap: wrap; gap: 40px 64px; justify-content: space-between">
+<div style="flex: 1 1 260px; min-width: 0; max-width: 340px">
+<div style="display: flex; align-items: center; gap: 10px; color: #FFFFFF">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="3" width="22" height="22" fill="none" stroke="#FFFFFF" stroke-width="2"/><path d="M3 14H25M14 3V25" stroke="#8DB0FF" stroke-width="2"/></svg>
+<span style="font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.01em">BIMframe</span>
+</div>
+<p style="margin: 16px 0 0; font-size: 15px; line-height: 1.6">Advocating for model-based engineering in design, construction and operation.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 32px 64px">
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+<div style="margin-bottom: 8px; font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #FFFFFF">Learn</div>
+<a href="#why" style="display: inline-block; padding: 8px 0">Why BIM</a>
+<a href="#dimensions" style="display: inline-block; padding: 8px 0">What a model carries</a>
+<a href="#standards" style="display: inline-block; padding: 8px 0">Standards</a>
+<a href="#myths" style="display: inline-block; padding: 8px 0">Myths</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+<div style="margin-bottom: 8px; font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #FFFFFF">Disciplines</div>
+<a href="#disciplines" style="display: inline-block; padding: 8px 0">Architecture</a>
+<a href="#disciplines" style="display: inline-block; padding: 8px 0">Structural</a>
+<a href="#disciplines" style="display: inline-block; padding: 8px 0">MEP</a>
+<a href="#disciplines" style="display: inline-block; padding: 8px 0">Civil and infrastructure</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">
+<div style="margin-bottom: 8px; font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #FFFFFF">Contact</div>
+<span style="padding: 8px 0">[YOUR EMAIL]</span>
+<span style="padding: 8px 0">[YOUR LOCATION]</span>
+</div>
+</div>
+</div>
+<div style="margin-top: 48px; padding-top: 24px; border-top: 1px solid #1F2F44; font-size: 14px">&copy; 2026 BIMframe. All rights reserved.</div>
+</div>
+</footer>
+
+</div>
+</template>
+<script>
+(function(global,factory){typeof exports==="object"&&typeof module!=="undefined"?module.exports=factory():typeof define==="function"&&define.amd?define(factory):(global=global||self,global.morphdom=factory())})(this,function(){"use strict";var DOCUMENT_FRAGMENT_NODE=11;function morphAttrs(fromNode,toNode){var toNodeAttrs=toNode.attributes;var attr;var attrName;var attrNamespaceURI;var attrValue;var fromValue;if(toNode.nodeType===DOCUMENT_FRAGMENT_NODE||fromNode.nodeType===DOCUMENT_FRAGMENT_NODE){return}for(var i=toNodeAttrs.length-1;i>=0;i--){attr=toNodeAttrs[i];attrName=attr.name;attrNamespaceURI=attr.namespaceURI;attrValue=attr.value;if(attrNamespaceURI){attrName=attr.localName||attrName;fromValue=fromNode.getAttributeNS(attrNamespaceURI,attrName);if(fromValue!==attrValue){if(attr.prefix==="xmlns"){attrName=attr.name}fromNode.setAttributeNS(attrNamespaceURI,attrName,attrValue)}}else{fromValue=fromNode.getAttribute(attrName);if(fromValue!==attrValue){fromNode.setAttribute(attrName,attrValue)}}}var fromNodeAttrs=fromNode.attributes;for(var d=fromNodeAttrs.length-1;d>=0;d--){attr=fromNodeAttrs[d];attrName=attr.name;attrNamespaceURI=attr.namespaceURI;if(attrNamespaceURI){attrName=attr.localName||attrName;if(!toNode.hasAttributeNS(attrNamespaceURI,attrName)){fromNode.removeAttributeNS(attrNamespaceURI,attrName)}}else{if(!toNode.hasAttribute(attrName)){fromNode.removeAttribute(attrName)}}}}var range;var NS_XHTML="http://www.w3.org/1999/xhtml";var doc=typeof document==="undefined"?undefined:document;var HAS_TEMPLATE_SUPPORT=!!doc&&"content"in doc.createElement("template");var HAS_RANGE_SUPPORT=!!doc&&doc.createRange&&"createContextualFragment"in doc.createRange();function createFragmentFromTemplate(str){var template=doc.createElement("template");template.innerHTML=str;return template.content.childNodes[0]}function createFragmentFromRange(str){if(!range){range=doc.createRange();range.selectNode(doc.body)}var fragment=range.createContextualFragment(str);return fragment.childNodes[0]}function createFragmentFromWrap(str){var fragment=doc.createElement("body");fragment.innerHTML=str;return fragment.childNodes[0]}function toElement(str){str=str.trim();if(HAS_TEMPLATE_SUPPORT){return createFragmentFromTemplate(str)}else if(HAS_RANGE_SUPPORT){return createFragmentFromRange(str)}return createFragmentFromWrap(str)}function compareNodeNames(fromEl,toEl){var fromNodeName=fromEl.nodeName;var toNodeName=toEl.nodeName;var fromCodeStart,toCodeStart;if(fromNodeName===toNodeName){return true}fromCodeStart=fromNodeName.charCodeAt(0);toCodeStart=toNodeName.charCodeAt(0);if(fromCodeStart<=90&&toCodeStart>=97){return fromNodeName===toNodeName.toUpperCase()}else if(toCodeStart<=90&&fromCodeStart>=97){return toNodeName===fromNodeName.toUpperCase()}else{return false}}function createElementNS(name,namespaceURI){return!namespaceURI||namespaceURI===NS_XHTML?doc.createElement(name):doc.createElementNS(namespaceURI,name)}function moveChildren(fromEl,toEl){var curChild=fromEl.firstChild;while(curChild){var nextChild=curChild.nextSibling;toEl.appendChild(curChild);curChild=nextChild}return toEl}function syncBooleanAttrProp(fromEl,toEl,name){if(fromEl[name]!==toEl[name]){fromEl[name]=toEl[name];if(fromEl[name]){fromEl.setAttribute(name,"")}else{fromEl.removeAttribute(name)}}}var specialElHandlers={OPTION:function(fromEl,toEl){var parentNode=fromEl.parentNode;if(parentNode){var parentName=parentNode.nodeName.toUpperCase();if(parentName==="OPTGROUP"){parentNode=parentNode.parentNode;parentName=parentNode&&parentNode.nodeName.toUpperCase()}if(parentName==="SELECT"&&!parentNode.hasAttribute("multiple")){if(fromEl.hasAttribute("selected")&&!toEl.selected){fromEl.setAttribute("selected","selected");fromEl.removeAttribute("selected")}parentNode.selectedIndex=-1}}syncBooleanAttrProp(fromEl,toEl,"selected")},INPUT:function(fromEl,toEl){syncBooleanAttrProp(fromEl,toEl,"checked");syncBooleanAttrProp(fromEl,toEl,"disabled");if(fromEl.value!==toEl.value){fromEl.value=toEl.value}if(!toEl.hasAttribute("value")){fromEl.removeAttribute("value")}},TEXTAREA:function(fromEl,toEl){var newValue=toEl.value;if(fromEl.value!==newValue){fromEl.value=newValue}var firstChild=fromEl.firstChild;if(firstChild){var oldValue=firstChild.nodeValue;if(oldValue==newValue||!newValue&&oldValue==fromEl.placeholder){return}firstChild.nodeValue=newValue}},SELECT:function(fromEl,toEl){if(!toEl.hasAttribute("multiple")){var selectedIndex=-1;var i=0;var curChild=fromEl.firstChild;var optgroup;var nodeName;while(curChild){nodeName=curChild.nodeName&&curChild.nodeName.toUpperCase();if(nodeName==="OPTGROUP"){optgroup=curChild;curChild=optgroup.firstChild}else{if(nodeName==="OPTION"){if(curChild.hasAttribute("selected")){selectedIndex=i;break}i++}curChild=curChild.nextSibling;if(!curChild&&optgroup){curChild=optgroup.nextSibling;optgroup=null}}}fromEl.selectedIndex=selectedIndex}}};var ELEMENT_NODE=1;var DOCUMENT_FRAGMENT_NODE$1=11;var TEXT_NODE=3;var COMMENT_NODE=8;function noop(){}function defaultGetNodeKey(node){if(node){return node.getAttribute&&node.getAttribute("id")||node.id}}function morphdomFactory(morphAttrs){return function morphdom(fromNode,toNode,options){if(!options){options={}}if(typeof toNode==="string"){if(fromNode.nodeName==="#document"||fromNode.nodeName==="HTML"||fromNode.nodeName==="BODY"){var toNodeHtml=toNode;toNode=doc.createElement("html");toNode.innerHTML=toNodeHtml}else{toNode=toElement(toNode)}}else if(toNode.nodeType===DOCUMENT_FRAGMENT_NODE$1){toNode=toNode.firstElementChild}var getNodeKey=options.getNodeKey||defaultGetNodeKey;var onBeforeNodeAdded=options.onBeforeNodeAdded||noop;var onNodeAdded=options.onNodeAdded||noop;var onBeforeElUpdated=options.onBeforeElUpdated||noop;var onElUpdated=options.onElUpdated||noop;var onBeforeNodeDiscarded=options.onBeforeNodeDiscarded||noop;var onNodeDiscarded=options.onNodeDiscarded||noop;var onBeforeElChildrenUpdated=options.onBeforeElChildrenUpdated||noop;var skipFromChildren=options.skipFromChildren||noop;var addChild=options.addChild||function(parent,child){return parent.appendChild(child)};var childrenOnly=options.childrenOnly===true;var fromNodesLookup=Object.create(null);var keyedRemovalList=[];function addKeyedRemoval(key){keyedRemovalList.push(key)}function walkDiscardedChildNodes(node,skipKeyedNodes){if(node.nodeType===ELEMENT_NODE){var curChild=node.firstChild;while(curChild){var key=undefined;if(skipKeyedNodes&&(key=getNodeKey(curChild))){addKeyedRemoval(key)}else{onNodeDiscarded(curChild);if(curChild.firstChild){walkDiscardedChildNodes(curChild,skipKeyedNodes)}}curChild=curChild.nextSibling}}}function removeNode(node,parentNode,skipKeyedNodes){if(onBeforeNodeDiscarded(node)===false){return}if(parentNode){parentNode.removeChild(node)}onNodeDiscarded(node);walkDiscardedChildNodes(node,skipKeyedNodes)}function indexTree(node){if(node.nodeType===ELEMENT_NODE||node.nodeType===DOCUMENT_FRAGMENT_NODE$1){var curChild=node.firstChild;while(curChild){var key=getNodeKey(curChild);if(key){fromNodesLookup[key]=curChild}indexTree(curChild);curChild=curChild.nextSibling}}}indexTree(fromNode);function handleNodeAdded(el){onNodeAdded(el);var curChild=el.firstChild;while(curChild){var nextSibling=curChild.nextSibling;var key=getNodeKey(curChild);if(key){var unmatchedFromEl=fromNodesLookup[key];if(unmatchedFromEl&&compareNodeNames(curChild,unmatchedFromEl)){curChild.parentNode.replaceChild(unmatchedFromEl,curChild);morphEl(unmatchedFromEl,curChild)}else{handleNodeAdded(curChild)}}else{handleNodeAdded(curChild)}curChild=nextSibling}}function cleanupFromEl(fromEl,curFromNodeChild,curFromNodeKey){while(curFromNodeChild){var fromNextSibling=curFromNodeChild.nextSibling;if(curFromNodeKey=getNodeKey(curFromNodeChild)){addKeyedRemoval(curFromNodeKey)}else{removeNode(curFromNodeChild,fromEl,true)}curFromNodeChild=fromNextSibling}}function morphEl(fromEl,toEl,childrenOnly){var toElKey=getNodeKey(toEl);if(toElKey){delete fromNodesLookup[toElKey]}if(!childrenOnly){var beforeUpdateResult=onBeforeElUpdated(fromEl,toEl);if(beforeUpdateResult===false){return}else if(beforeUpdateResult instanceof HTMLElement){fromEl=beforeUpdateResult;indexTree(fromEl)}morphAttrs(fromEl,toEl);onElUpdated(fromEl);if(onBeforeElChildrenUpdated(fromEl,toEl)===false){return}}if(fromEl.nodeName!=="TEXTAREA"){morphChildren(fromEl,toEl)}else{specialElHandlers.TEXTAREA(fromEl,toEl)}}function morphChildren(fromEl,toEl){var skipFrom=skipFromChildren(fromEl,toEl);var curToNodeChild=toEl.firstChild;var curFromNodeChild=fromEl.firstChild;var curToNodeKey;var curFromNodeKey;var fromNextSibling;var toNextSibling;var matchingFromEl;outer:while(curToNodeChild){toNextSibling=curToNodeChild.nextSibling;curToNodeKey=getNodeKey(curToNodeChild);while(!skipFrom&&curFromNodeChild){fromNextSibling=curFromNodeChild.nextSibling;if(curToNodeChild.isSameNode&&curToNodeChild.isSameNode(curFromNodeChild)){curToNodeChild=toNextSibling;curFromNodeChild=fromNextSibling;continue outer}curFromNodeKey=getNodeKey(curFromNodeChild);var curFromNodeType=curFromNodeChild.nodeType;var isCompatible=undefined;if(curFromNodeType===curToNodeChild.nodeType){if(curFromNodeType===ELEMENT_NODE){if(curToNodeKey){if(curToNodeKey!==curFromNodeKey){if(matchingFromEl=fromNodesLookup[curToNodeKey]){if(fromNextSibling===matchingFromEl){isCompatible=false}else{fromEl.insertBefore(matchingFromEl,curFromNodeChild);if(curFromNodeKey){addKeyedRemoval(curFromNodeKey)}else{removeNode(curFromNodeChild,fromEl,true)}curFromNodeChild=matchingFromEl;curFromNodeKey=getNodeKey(curFromNodeChild)}}else{isCompatible=false}}}else if(curFromNodeKey){isCompatible=false}isCompatible=isCompatible!==false&&compareNodeNames(curFromNodeChild,curToNodeChild);if(isCompatible){morphEl(curFromNodeChild,curToNodeChild)}}else if(curFromNodeType===TEXT_NODE||curFromNodeType==COMMENT_NODE){isCompatible=true;if(curFromNodeChild.nodeValue!==curToNodeChild.nodeValue){curFromNodeChild.nodeValue=curToNodeChild.nodeValue}}}if(isCompatible){curToNodeChild=toNextSibling;curFromNodeChild=fromNextSibling;continue outer}if(curFromNodeKey){addKeyedRemoval(curFromNodeKey)}else{removeNode(curFromNodeChild,fromEl,true)}curFromNodeChild=fromNextSibling}if(curToNodeKey&&(matchingFromEl=fromNodesLookup[curToNodeKey])&&compareNodeNames(matchingFromEl,curToNodeChild)){if(!skipFrom){addChild(fromEl,matchingFromEl)}morphEl(matchingFromEl,curToNodeChild)}else{var onBeforeNodeAddedResult=onBeforeNodeAdded(curToNodeChild);if(onBeforeNodeAddedResult!==false){if(onBeforeNodeAddedResult){curToNodeChild=onBeforeNodeAddedResult}if(curToNodeChild.actualize){curToNodeChild=curToNodeChild.actualize(fromEl.ownerDocument||doc)}addChild(fromEl,curToNodeChild);handleNodeAdded(curToNodeChild)}}curToNodeChild=toNextSibling;curFromNodeChild=fromNextSibling}cleanupFromEl(fromEl,curFromNodeChild,curFromNodeKey);var specialElHandler=specialElHandlers[fromEl.nodeName];if(specialElHandler){specialElHandler(fromEl,toEl)}}var morphedNode=fromNode;var morphedNodeType=morphedNode.nodeType;var toNodeType=toNode.nodeType;if(!childrenOnly){if(morphedNodeType===ELEMENT_NODE){if(toNodeType===ELEMENT_NODE){if(!compareNodeNames(fromNode,toNode)){onNodeDiscarded(fromNode);morphedNode=moveChildren(fromNode,createElementNS(toNode.nodeName,toNode.namespaceURI))}}else{morphedNode=toNode}}else if(morphedNodeType===TEXT_NODE||morphedNodeType===COMMENT_NODE){if(toNodeType===morphedNodeType){if(morphedNode.nodeValue!==toNode.nodeValue){morphedNode.nodeValue=toNode.nodeValue}return morphedNode}else{morphedNode=toNode}}}if(morphedNode===toNode){onNodeDiscarded(fromNode)}else{if(toNode.isSameNode&&toNode.isSameNode(morphedNode)){return}morphEl(morphedNode,toNode,childrenOnly);if(keyedRemovalList){for(var i=0,len=keyedRemovalList.length;i<len;i++){var elToRemove=fromNodesLookup[keyedRemovalList[i]];if(elToRemove){removeNode(elToRemove,elToRemove.parentNode,false)}}}}if(!childrenOnly&&morphedNode!==fromNode&&fromNode.parentNode){if(morphedNode.actualize){morphedNode=morphedNode.actualize(fromNode.ownerDocument||doc)}fromNode.parentNode.replaceChild(morphedNode,fromNode)}return morphedNode}}var morphdom=morphdomFactory(morphAttrs);return morphdom});
+</script>
+<script>
+
+(function () {
+class DCLogic {
+constructor() { this.state = {}; this.props = {}; }
+setState(p) { Object.assign(this.state, p); render(); }
+forceUpdate() { render(); }
+}
+class Component extends DCLogic {
+renderVals() {
+return Object.assign({ subscribe: () => this.setState({ note: true }), subNote: (this.state && this.state.note) ? 'Subscriptions are not open yet. Please check back soon.' : 'Field notes will be sent by email once subscriptions open.' }, this.dimVals(), this.viewVals());
+}
+dimVals() {
+const cur = (this.state && this.state.tab) || 'd3';
+const data = [
+{ id: 'd3', code: '3D', name: 'Geometry', title: 'Geometry and data', body: 'Walls, beams, ducts and pipes exist as objects with size, material and type, not as lines. Every plan, section and elevation is generated from them.', points: ['Coordinated plans, sections and elevations', 'Clash detection between disciplines', 'Visualisation for clients and authorities'] },
+{ id: 'd4', code: '4D', name: 'Time', title: 'Time and sequencing', body: 'Link model elements to the construction programme and watch the sequence play out before the crew mobilises.', points: ['Check access, crane reach and laydown areas', 'Find sequencing conflicts in the schedule', 'Explain the plan to crews and owners'] },
+{ id: 'd5', code: '5D', name: 'Cost', title: 'Cost and quantities', body: 'Quantities taken straight from model elements feed estimates, and let teams compare design options with real numbers.', points: ['Quantity takeoff from the model', 'Faster cost checks when the design changes', 'Clearer comparison of alternatives'] },
+{ id: 'd6', code: '6D', name: 'Operation', title: 'Operation and maintenance', body: 'The model that helped build the project becomes the record the owner maintains it from.', points: ['Asset data for maintenance planning', 'Equipment and warranty information in one place', 'A starting point for a digital twin'] }
+];
+const tabs = data.map((d) => ({
+id: d.id,
+code: d.code,
+name: d.name,
+on: cur === d.id,
+off: cur !== d.id,
+pick: () => this.setState({ tab: d.id })
+}));
+const found = data.find((d) => d.id === cur) || data[0];
+const active = {
+code: found.code,
+title: found.title,
+body: found.body,
+points: found.points.map((t) => ({ text: t }))
+};
+return { tabs: tabs, active: active };
+}
+componentDidMount() {
+if (typeof document === 'undefined') return;
+document.addEventListener('fullscreenchange', () => {
+if (!document.fullscreenElement && this.cur().full) this.setState({ full: false });
+});
+}
+cur() {
+const st = this.state || {};
+return Object.assign({ full: false, yaw: 35, pitch: 27, zoom: 1, explode: false, storey: 'all', clash: true, sel: null, view: 'iso' }, st, { layers: Object.assign({ arch: true, str: true, hvac: true, pipe: true, fire: true, elec: true }, st.layers || {}) });
+}
+build() {
+if (this._m) return this._m;
+const H = 3.4;
+const gx = [0, 6, 12, 18];
+const gy = [0, 6, 12];
+const EXT = [18, 18, 18, 12, 6];
+const XE = [17.2, 17.2, 17.2, 11.2, 5.2];
+const solids = [];
+const runs = [];
+const structs = [];
+const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const bbOf = (faces) => {
+const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+faces.forEach((f) => f.v.forEach((p) => {
+for (let i = 0; i < 3; i++) {
+if (p[i] < b[i]) b[i] = p[i];
+if (p[i] > b[i + 3]) b[i + 3] = p[i];
+}
+}));
+return b;
+};
+const boxF = (x0, y0, z0, x1, y1, z1) => [
+{ v: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], n: [0, -1, 0] },
+{ v: [[x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1]], n: [0, 1, 0] },
+{ v: [[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]], n: [-1, 0, 0] },
+{ v: [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], n: [1, 0, 0] },
+{ v: [[x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]], n: [0, 0, -1] },
+{ v: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], n: [0, 0, 1] }
+];
+const cylF = (axis, a0, a1, c1, c2, r, N) => {
+const pt = (t, ang) => {
+const u = c1 + r * Math.cos(ang);
+const w = c2 + r * Math.sin(ang);
+if (axis === 'x') return [t, u, w];
+if (axis === 'y') return [u, t, w];
+return [u, w, t];
+};
+const nrm = (ang) => {
+const cu = Math.cos(ang);
+const sw = Math.sin(ang);
+if (axis === 'x') return [0, cu, sw];
+if (axis === 'y') return [cu, 0, sw];
+return [cu, sw, 0];
+};
+const out = [];
+for (let i = 0; i < N; i++) {
+const t0 = 2 * Math.PI * i / N;
+const t1 = 2 * Math.PI * (i + 1) / N;
+out.push({ v: [pt(a0, t0), pt(a1, t0), pt(a1, t1), pt(a0, t1)], n: nrm((t0 + t1) / 2) });
+}
+const capA = [];
+const capB = [];
+for (let i = 0; i < N; i++) {
+const an = 2 * Math.PI * i / N;
+capA.push(pt(a0, an));
+capB.push(pt(a1, an));
+}
+const ea = axis === 'x' ? [-1, 0, 0] : axis === 'y' ? [0, -1, 0] : [0, 0, -1];
+const eb = axis === 'x' ? [1, 0, 0] : axis === 'y' ? [0, 1, 0] : [0, 0, 1];
+out.push({ v: capA, n: ea });
+out.push({ v: capB, n: eb });
+return out;
+};
+const add = (layer, name, spec, s, color, al, faces) => {
+const o = { id: solids.length, layer: layer, name: name, spec: spec, s: s, rgb: hex(color), al: al, faces: faces, bb: bbOf(faces) };
+solids.push(o);
+return o;
+};
+const box = (layer, name, spec, s, color, al, x0, y0, z0, x1, y1, z1) => add(layer, name, spec, s, color, al, boxF(x0, y0, z0, x1, y1, z1));
+const cyl = (layer, name, spec, s, color, axis, a0, a1, c1, c2, r, N) => add(layer, name, spec, s, color, 1, cylF(axis, a0, a1, c1, c2, r, N));
+const segs = (a, b, n) => {
+const o = [];
+for (let i = 0; i < n; i++) o.push([a + (b - a) * i / n, a + (b - a) * (i + 1) / n]);
+return o;
+};
+const nSeg = (len) => Math.max(1, Math.round(len / 5));
+const glass = (s, v, n) => add('arch', 'Glazing', 'Double-glazed unit 3000 x 2600', s, '#7FB6E8', 0.2, [{ v: v, n: n, dbl: true }]);
+const rail = (s, v, n) => add('arch', 'Glass balustrade', 'Frameless glass 1100', s, '#9ED0F5', 0.28, [{ v: v, n: n, dbl: true }]);
+const bal = (i, s) => s >= 1 && (i + s) % 2 === 0;
+
+// ground slab
+for (let i = 0; i < 3; i++) {
+for (let j = 0; j < 2; j++) {
+box('str', 'Ground slab', 'RC slab 300', 0, '#7F8EA2', 0.9, i === 0 ? -0.3 : gx[i], j === 0 ? -0.3 : gy[j], -0.3, i === 2 ? 18.3 : gx[i + 1], j === 1 ? 12.3 : gy[j + 1], 0);
+}
+}
+
+// structure, storey by storey
+for (let s = 0; s < 5; s++) {
+const nb = EXT[s] / 6;
+const k = s + 1;
+for (let i = 0; i < nb; i++) {
+for (let j = 0; j < 2; j++) {
+box('str', 'Floor slab', 'RC slab 200', s, '#8FA0B5', 0.42, i === 0 ? -0.3 : gx[i], j === 0 ? -0.3 : gy[j], k * H - 0.2, i === nb - 1 ? EXT[s] + 0.3 : gx[i + 1], j === 1 ? 12.3 : gy[j + 1], k * H);
+}
+}
+for (let i = 0; i <= nb; i++) {
+for (let j = 0; j < 3; j++) {
+const c = s === 0
+? cyl('str', 'Round column', 'RC column 500 round', 0, '#D3DAE3', 'z', 0, H, gx[i], gy[j], 0.25, 8)
+: box('str', 'Column', 'RC column 400 x 400', s, '#C7D0DB', 1, gx[i] - 0.2, gy[j] - 0.2, s * H, gx[i] + 0.2, gy[j] + 0.2, (s + 1) * H);
+structs.push({ name: s === 0 ? 'Round column' : 'Column', s: s, bb: c.bb });
+}
+}
+for (let j = 0; j < 3; j++) {
+for (let i = 0; i < nb; i++) {
+const b = box('str', 'Beam', 'RC beam 300 x 500', s, '#A5B3C4', 1, gx[i], gy[j] - 0.15, k * H - 0.7, gx[i + 1], gy[j] + 0.15, k * H - 0.2);
+structs.push({ name: 'Beam', s: s, bb: b.bb });
+}
+}
+for (let i = 0; i <= nb; i++) {
+for (let j = 0; j < 2; j++) {
+const b = box('str', 'Beam', 'RC beam 300 x 500', s, '#A5B3C4', 1, gx[i] - 0.15, gy[j], k * H - 0.7, gx[i] + 0.15, gy[j + 1], k * H - 0.2);
+structs.push({ name: 'Beam', s: s, bb: b.bb });
+}
+}
+box('str', 'Shear core', 'RC core wall 200', s, '#9AA7B8', 0.5, 0.4, 7.0, s * H, 3.4, 11.6, (s + 1) * H);
+for (let i = 0; i < 5; i++) {
+box('str', 'Stair flight', 'Precast stair 1000', s, '#C9D2DC', 1, 2.2, 7.3 + i * 0.7, s * H, 3.2, 8.0 + i * 0.7, s * H + 0.5 + i * 0.55);
+}
+}
+box('str', 'Lift overrun', 'RC core wall 200', 5, '#9AA7B8', 0.5, 0.4, 7.0, 5 * H, 3.4, 11.6, 5 * H + 2.0);
+box('str', 'Lift car', 'Passenger lift 1000 x 1400', 2, '#E5EAF0', 1, 0.8, 7.5, 2 * H + 0.1, 1.9, 8.9, 2 * H + 2.5);
+
+// facade: glazing, timber fins, balconies
+for (let p = 2; p < 4; p++) {
+glass(0, [[p * 3, -0.2, 0.2], [p * 3 + 3, -0.2, 0.2], [p * 3 + 3, -0.2, H - 0.7], [p * 3, -0.2, H - 0.7]], [0, -1, 0]);
+glass(0, [[p * 3, 12.2, 0.2], [p * 3 + 3, 12.2, 0.2], [p * 3 + 3, 12.2, H - 0.7], [p * 3, 12.2, H - 0.7]], [0, 1, 0]);
+}
+for (let s = 1; s < 5; s++) {
+const ext = EXT[s];
+const nb = ext / 6;
+const z0 = s * H + 0.2;
+const z1 = (s + 1) * H - 0.7;
+for (let p = 0; p < ext / 3; p++) {
+const x0 = p * 3;
+const x1 = x0 + 3;
+glass(s, [[x0, -0.2, z0], [x1, -0.2, z0], [x1, -0.2, z1], [x0, -0.2, z1]], [0, -1, 0]);
+glass(s, [[x0, 12.2, z0], [x1, 12.2, z0], [x1, 12.2, z1], [x0, 12.2, z1]], [0, 1, 0]);
+}
+for (let p = 0; p < 4; p++) {
+const y0 = p * 3;
+const y1 = y0 + 3;
+glass(s, [[-0.2, y0, z0], [-0.2, y1, z0], [-0.2, y1, z1], [-0.2, y0, z1]], [-1, 0, 0]);
+glass(s, [[ext + 0.2, y0, z0], [ext + 0.2, y1, z0], [ext + 0.2, y1, z1], [ext + 0.2, y0, z1]], [1, 0, 0]);
+}
+const fx = [];
+for (let i = 0; i <= nb; i++) fx.push(gx[i]);
+for (let i = 0; i < nb; i++) if (!bal(i, s)) fx.push(gx[i] + 3);
+fx.forEach((x) => box('arch', 'Timber fin', 'Timber fin 120 x 350', s, '#C98F5B', 1, x - 0.06, -0.6, s * H, x + 0.06, -0.2, (s + 1) * H - 0.2));
+for (let i = 0; i < nb; i++) {
+if (!bal(i, s)) continue;
+const x0 = gx[i] + 0.4;
+const x1 = gx[i + 1] - 0.4;
+box('arch', 'Balcony slab', 'RC cantilever 180', s, '#E8E2D6', 1, x0, -1.9, s * H - 0.2, x1, -0.2, s * H);
+rail(s, [[x0, -1.9, s * H], [x1, -1.9, s * H], [x1, -1.9, s * H + 1.1], [x0, -1.9, s * H + 1.1]], [0, -1, 0]);
+rail(s, [[x0, -1.9, s * H], [x0, -0.2, s * H], [x0, -0.2, s * H + 1.1], [x0, -1.9, s * H + 1.1]], [-1, 0, 0]);
+rail(s, [[x1, -1.9, s * H], [x1, -0.2, s * H], [x1, -0.2, s * H + 1.1], [x1, -1.9, s * H + 1.1]], [1, 0, 0]);
+}
+}
+
+// entrance canopy and landscaping
+box('arch', 'Entrance canopy', 'Steel and glass canopy', 0, '#E8E2D6', 0.85, 5.6, -2.6, 2.75, 12.4, -0.2, 2.9);
+cyl('arch', 'Canopy post', 'Steel post 140', 0, '#E8E2D6', 'z', 0, 2.75, 5.8, -2.4, 0.07, 6);
+cyl('arch', 'Canopy post', 'Steel post 140', 0, '#E8E2D6', 'z', 0, 2.75, 12.2, -2.4, 0.07, 6);
+[[-4, -4.5], [3, -5.5], [15, -5.5], [22, 2], [22, 10], [-4, 13]].forEach((t) => {
+cyl('arch', 'Tree', 'Street tree', 0, '#8A6B4C', 'z', 0, 1.6, t[0], t[1], 0.12, 6);
+cyl('arch', 'Tree', 'Street tree', 0, '#4FAF6B', 'z', 1.5, 2.6, t[0], t[1], 1.1, 8);
+cyl('arch', 'Tree', 'Street tree', 0, '#5FC27A', 'z', 2.6, 3.4, t[0], t[1], 0.7, 8);
+});
+
+// terrace on the third-floor roof (x 12 to 18)
+box('arch', 'Timber deck', 'Terrace decking', 2, '#B98A5E', 1, 12.3, 1.2, 3 * H, 17.7, 10.8, 3 * H + 0.04);
+box('arch', 'Planter', 'Planter box 600 x 450', 2, '#4FAF6B', 1, 12.6, 0.3, 3 * H, 17.4, 0.9, 3 * H + 0.45);
+box('arch', 'Planter', 'Planter box 600 x 450', 2, '#4FAF6B', 1, 12.6, 11.1, 3 * H, 17.4, 11.7, 3 * H + 0.45);
+rail(2, [[12, -0.2, 3 * H], [18, -0.2, 3 * H], [18, -0.2, 3 * H + 1.1], [12, -0.2, 3 * H + 1.1]], [0, -1, 0]);
+rail(2, [[18.2, 0, 3 * H], [18.2, 12, 3 * H], [18.2, 12, 3 * H + 1.1], [18.2, 0, 3 * H + 1.1]], [1, 0, 0]);
+rail(2, [[12, 12.2, 3 * H], [18, 12.2, 3 * H], [18, 12.2, 3 * H + 1.1], [12, 12.2, 3 * H + 1.1]], [0, 1, 0]);
+
+// terrace and pergola on the fourth-floor roof (x 6 to 12)
+box('arch', 'Timber deck', 'Terrace decking', 3, '#B98A5E', 1, 6.3, 1.2, 4 * H, 11.7, 10.8, 4 * H + 0.04);
+box('arch', 'Planter', 'Planter box 600 x 450', 3, '#4FAF6B', 1, 6.6, 0.3, 4 * H, 11.4, 0.9, 4 * H + 0.45);
+box('arch', 'Planter', 'Planter box 600 x 450', 3, '#4FAF6B', 1, 6.6, 11.1, 4 * H, 11.4, 11.7, 4 * H + 0.45);
+rail(3, [[6, -0.2, 4 * H], [12, -0.2, 4 * H], [12, -0.2, 4 * H + 1.1], [6, -0.2, 4 * H + 1.1]], [0, -1, 0]);
+rail(3, [[12.2, 0, 4 * H], [12.2, 12, 4 * H], [12.2, 12, 4 * H + 1.1], [12.2, 0, 4 * H + 1.1]], [1, 0, 0]);
+rail(3, [[6, 12.2, 4 * H], [12, 12.2, 4 * H], [12, 12.2, 4 * H + 1.1], [6, 12.2, 4 * H + 1.1]], [0, 1, 0]);
+[[6.7, 2.2], [11.3, 2.2], [6.7, 8.8], [11.3, 8.8]].forEach((p) => box('arch', 'Pergola post', 'Timber post 120 x 120', 3, '#C98F5B', 1, p[0] - 0.06, p[1] - 0.06, 4 * H + 0.04, p[0] + 0.06, p[1] + 0.06, 4 * H + 2.6));
+box('arch', 'Pergola beam', 'Timber beam 100 x 150', 3, '#C98F5B', 1, 6.64, 2.14, 4 * H + 2.6, 6.76, 8.86, 4 * H + 2.75);
+box('arch', 'Pergola beam', 'Timber beam 100 x 150', 3, '#C98F5B', 1, 11.24, 2.14, 4 * H + 2.6, 11.36, 8.86, 4 * H + 2.75);
+for (let i = 0; i < 6; i++) box('arch', 'Pergola slat', 'Timber slat 80 x 40', 3, '#D9A06B', 1, 6.64, 2.2 + i * 1.32, 4 * H + 2.75, 11.36, 2.28 + i * 1.32, 4 * H + 2.83);
+
+// roof of the top floor
+box('arch', 'Parapet', 'Concrete upstand 600', 5, '#D5DCE5', 1, -0.3, -0.3, 5 * H, 6.3, -0.1, 5 * H + 0.6);
+box('arch', 'Parapet', 'Concrete upstand 600', 5, '#D5DCE5', 1, -0.3, 12.1, 5 * H, 6.3, 12.3, 5 * H + 0.6);
+box('arch', 'Parapet', 'Concrete upstand 600', 5, '#D5DCE5', 1, -0.3, -0.1, 5 * H, -0.1, 12.1, 5 * H + 0.6);
+box('arch', 'Parapet', 'Concrete upstand 600', 5, '#D5DCE5', 1, 6.1, -0.1, 5 * H, 6.3, 12.1, 5 * H + 0.6);
+
+// services per storey
+for (let s = 0; s < 5; s++) {
+const k = s + 1;
+const xe = XE[s];
+const mx = xe + 0.3;
+const zt = k * H - 0.9;
+const zb = k * H - 1.3;
+const zp = k * H - 1.0;
+segs(1.1, mx, nSeg(mx - 1.1)).forEach((p) => box('hvac', 'Supply air duct', 'Rect duct 700 x 400', s, '#2EC4B6', 1, p[0], 2.65, zb, p[1], 3.35, zt));
+runs.push({ name: 'Supply air duct', s: s, bb: [1.1, 2.65, zb, mx, 3.35, zt] });
+[3, 9, 15].forEach((x) => {
+if (x > xe - 0.5) return;
+box('hvac', 'Supply branch duct', 'Rect duct 400 x 300', s, '#2EC4B6', 1, x - 0.2, 3.35, zb, x + 0.2, 6.6, zt - 0.1);
+runs.push({ name: 'Supply branch duct', s: s, bb: [x - 0.2, 3.35, zb, x + 0.2, 6.6, zt - 0.1] });
+box('hvac', 'Ceiling diffuser', 'Supply diffuser 600 x 600', s, '#8FE3D8', 1, x - 0.35, 6.25, zb - 0.06, x + 0.35, 6.95, zb);
+});
+segs(4.5, mx, nSeg(mx - 4.5)).forEach((p) => box('hvac', 'Return air duct', 'Rect duct 700 x 400', s, '#A98BFF', 1, p[0], 9.25, zb, p[1], 9.95, zt));
+runs.push({ name: 'Return air duct', s: s, bb: [4.5, 9.25, zb, mx, 9.95, zt] });
+[7.5, 13.5, 16.5].forEach((x) => {
+if (x > xe - 0.3) return;
+box('hvac', 'Return grille', 'Return grille 600 x 600', s, '#CDBBFF', 1, x - 0.3, 9.3, zb - 0.05, x + 0.3, 9.9, zb);
+});
+[[1.2, 'Chilled water supply', '#4C8DFF'], [1.7, 'Chilled water return', '#9DC0FF']].forEach((q) => {
+const list = segs(0.9, xe, nSeg(xe - 0.9));
+list.forEach((p) => cyl('pipe', q[1], 'Steel pipe 200 mm', s, q[2], 'x', p[0], p[1], q[0], zp, 0.1, 6));
+list.slice(1).forEach((p) => cyl('pipe', 'Pipe flange', 'Flange 320 mm', s, '#DCE6F5', 'x', p[0] - 0.03, p[0] + 0.03, q[0], zp, 0.16, 6));
+runs.push({ name: q[1], s: s, bb: [0.9, q[0] - 0.1, zp - 0.1, xe, q[0] + 0.1, zp + 0.1] });
+});
+[4, 10, 16].forEach((x) => {
+if (x > xe - 0.5) return;
+box('hvac', 'Fan coil unit', 'FCU 900 x 600 x 250', s, '#E5EAF0', 1, x - 0.45, 1.15, zp - 0.55, x + 0.45, 1.75, zp - 0.3);
+});
+segs(4.6, xe, nSeg(xe - 4.6)).forEach((p) => cyl('fire', 'Sprinkler main', 'Steel pipe 65 mm', s, '#F0662E', 'x', p[0], p[1], 5.0, k * H - 0.5, 0.08, 6));
+runs.push({ name: 'Sprinkler main', s: s, bb: [4.6, 4.92, k * H - 0.58, xe, 5.08, k * H - 0.42] });
+[7.5, 10.5, 13.5, 16.5].forEach((x) => {
+if (x > xe - 0.3) return;
+cyl('fire', 'Sprinkler head', 'Pendent head K80', s, '#FF9A6B', 'z', k * H - 1.0, k * H - 0.5, x, 5.0, 0.035, 6);
+});
+segs(4.0, mx, nSeg(mx - 4.0)).forEach((p) => {
+box('elec', 'Cable tray', 'Perforated tray 400 x 100', s, '#F2D14B', 1, p[0], 10.8, k * H - 0.88, p[1], 11.2, k * H - 0.84);
+box('elec', 'Cable tray', 'Perforated tray 400 x 100', s, '#F2D14B', 1, p[0], 10.78, k * H - 0.88, p[1], 10.82, k * H - 0.76);
+box('elec', 'Cable tray', 'Perforated tray 400 x 100', s, '#F2D14B', 1, p[0], 11.18, k * H - 0.88, p[1], 11.22, k * H - 0.76);
+});
+runs.push({ name: 'Cable tray', s: s, bb: [4.0, 10.78, k * H - 0.88, mx, 11.22, k * H - 0.76] });
+
+box('hvac', 'Supply air riser', 'Rect duct 600 x 600', s, '#2EC4B6', 1, 0.5, 2.7, s * H, 1.1, 3.3, (s + 1) * H);
+box('hvac', 'Return air riser', 'Rect duct 600 x 700', s, '#A98BFF', 1, 3.9, 9.25, s * H, 4.5, 9.95, (s + 1) * H);
+const z0 = s === 0 ? 0.5 : s * H;
+const z1 = s === 4 ? 5 * H - 1.0 : (s + 1) * H;
+cyl('pipe', 'Chilled water riser', 'Steel pipe 200 mm', s, '#4C8DFF', 'z', z0, z1, 0.9, 1.2, 0.1, 6);
+cyl('pipe', 'Chilled water riser', 'Steel pipe 200 mm', s, '#9DC0FF', 'z', z0, z1, 0.9, 1.7, 0.1, 6);
+cyl('fire', 'Sprinkler riser', 'Steel pipe 100 mm', s, '#F0662E', 'z', s === 0 ? 0.1 : s * H - 0.5, (s + 1) * H - 0.5, 4.6, 5.0, 0.09, 6);
+cyl('elec', 'Conduit riser', 'Conduit 100 mm', s, '#F7E08A', 'z', s === 0 ? 0.1 : s * H - 0.85, (s + 1) * H - 0.85, 4.6, 11.0, 0.05, 6);
+}
+
+// roof plant
+box('hvac', 'Supply air riser', 'Rect duct 600 x 600', 5, '#2EC4B6', 1, 0.5, 2.7, 5 * H, 1.1, 3.3, 5 * H + 0.8);
+box('hvac', 'Roof duct', 'Rect duct 600 x 600', 5, '#2EC4B6', 1, 1.1, 2.7, 5 * H + 0.1, 1.4, 3.3, 5 * H + 0.7);
+box('hvac', 'Air handling unit', 'AHU 3200 x 2400 x 1500', 5, '#CBD5E1', 1, 1.4, 1.8, 5 * H, 4.6, 4.2, 5 * H + 1.5);
+cyl('hvac', 'Roof fan', 'Axial fan 1100 mm', 5, '#9FB0C3', 'z', 5 * H + 1.5, 5 * H + 1.75, 3.0, 3.0, 0.55, 8);
+cyl('hvac', 'Fan hub', 'Fan hub', 5, '#5F7389', 'z', 5 * H + 1.75, 5 * H + 1.95, 3.0, 3.0, 0.1, 6);
+for (let i = 0; i < 3; i++) box('hvac', 'Intake louvre', 'Louvre 2400 x 120', 5, '#8196AD', 1, 1.8, 1.75, 5 * H + 0.2 + i * 0.3, 4.2, 1.8, 5 * H + 0.32 + i * 0.3);
+
+// ground floor plant
+cyl('pipe', 'Chilled water pipe', 'Steel pipe 200 mm', 0, '#4C8DFF', 'x', 0.9, 1.7, 1.2, 0.5, 0.1, 6);
+cyl('pipe', 'Chilled water pipe', 'Steel pipe 200 mm', 0, '#9DC0FF', 'x', 0.9, 1.7, 1.7, 0.5, 0.1, 6);
+box('pipe', 'Chiller skid', 'Steel base frame', 0, '#5F7389', 1, 1.5, 0.85, 0, 4.2, 2.05, 0.15);
+cyl('pipe', 'Evaporator', 'Shell and tube 450 mm', 0, '#7DA7FF', 'x', 1.7, 3.7, 1.2, 0.5, 0.22, 8);
+cyl('pipe', 'Condenser', 'Shell and tube 450 mm', 0, '#A9C6FF', 'x', 1.7, 3.7, 1.7, 0.5, 0.22, 8);
+box('pipe', 'Chiller control panel', 'Control cabinet 400 x 1100', 0, '#40526A', 1, 3.8, 0.9, 0, 4.2, 2.0, 0.9);
+box('elec', 'Distribution board', 'LV switchboard 1200 x 300', 0, '#6E7F95', 1, 4.0, 11.3, 0.3, 5.2, 11.6, 1.9);
+
+// clash detection: each service run against beams and columns on the same floor
+const clashes = [];
+runs.forEach((r) => {
+structs.forEach((st) => {
+if (r.s !== st.s) return;
+const lo = [0, 1, 2].map((i) => Math.max(r.bb[i], st.bb[i]));
+const hi = [0, 1, 2].map((i) => Math.min(r.bb[i + 3], st.bb[i + 3]));
+if (hi[0] - lo[0] > 0.01 && hi[1] - lo[1] > 0.01 && hi[2] - lo[2] > 0.01) {
+const p = 0.2;
+clashes.push({ id: clashes.length, s: r.s, label: r.name + ' and ' + st.name.toLowerCase(), faces: boxF(lo[0] - p, lo[1] - p, lo[2] - p, hi[0] + p, hi[1] + p, hi[2] + p) });
+}
+});
+});
+this._m = { solids: solids, clashes: clashes };
+return this._m;
+}
+viewVals() {
+const c = this.cur();
+const m = this.build();
+const g = () => this.cur();
+const rad = Math.PI / 180;
+const yaw = c.yaw * rad;
+const ph = c.pitch * rad;
+const cY = Math.cos(yaw);
+const sY = Math.sin(yaw);
+const cP = Math.cos(ph);
+const sP = Math.sin(ph);
+const scale = 21 * c.zoom * (c.explode ? 0.68 : 1);
+const ex = c.explode ? 2.2 : 0;
+const cx = 9;
+const cy = 6;
+const cz = 8.6 + (c.explode ? 5.5 : 0);
+const proj = (p, off) => {
+const X = p[0] - cx;
+const Y = p[1] - cy;
+const Z = p[2] + off - cz;
+const x1 = X * cY - Y * sY;
+const y1 = X * sY + Y * cY;
+return [450 + x1 * scale, 320 - (y1 * sP + Z * cP) * scale, y1 * cP - Z * sP];
+};
+const lit = (n, dbl) => {
+const nx = n[0] * cY - n[1] * sY;
+const ny = n[0] * sY + n[1] * cY;
+const nz = n[2];
+const nd = ny * cP - nz * sP;
+if (!dbl && nd >= -0.001) return null;
+const sg = nd > 0 ? -1 : 1;
+const vx = nx * sg;
+const vu = (ny * sP + nz * cP) * sg;
+const vd = nd * sg;
+const dot = vx * -0.35 + vu * 0.62 + vd * -0.7;
+return Math.min(1.05, 0.5 + 0.34 * Math.max(0, dot) + 0.2 * Math.max(0, nz * sg));
+};
+const selId = c.sel;
+const faces = [];
+const selFaces = [];
+const clashFaces = [];
+let shown = 0;
+m.solids.forEach((sd) => {
+if (!c.layers[sd.layer]) return;
+if (c.storey !== 'all' && c.storey !== sd.s) return;
+shown++;
+const off = sd.s * ex;
+sd.faces.forEach((f) => {
+const sh = lit(f.n, f.dbl);
+if (sh === null) return;
+let d = 0;
+const pts = f.v.map((p) => {
+const q = proj(p, off);
+d += q[2];
+return q[0].toFixed(1) + ',' + q[1].toFixed(1);
+}).join(' ');
+d = d / f.v.length;
+const fill = 'rgba(' + Math.round(sd.rgb[0] * sh) + ',' + Math.round(sd.rgb[1] * sh) + ',' + Math.round(sd.rgb[2] * sh) + ',' + sd.al + ')';
+faces.push({ d: d, pts: pts, fill: fill, id: 's' + sd.id });
+if (selId === 's' + sd.id) selFaces.push({ pts: pts });
+});
+});
+faces.sort((a, b) => b.d - a.d);
+let shownClashes = 0;
+if (c.clash) {
+m.clashes.forEach((cl) => {
+if (c.storey !== 'all' && c.storey !== cl.s) return;
+shownClashes++;
+const off = cl.s * ex;
+cl.faces.forEach((f) => {
+if (lit(f.n, false) === null) return;
+let d = 0;
+const pts = f.v.map((p) => {
+const q = proj(p, off);
+d += q[2];
+return q[0].toFixed(1) + ',' + q[1].toFixed(1);
+}).join(' ');
+clashFaces.push({ d: d / f.v.length, pts: pts, id: 'c' + cl.id });
+if (selId === 'c' + cl.id) selFaces.push({ pts: pts });
+});
+});
+clashFaces.sort((a, b) => b.d - a.d);
+}
+const groundPts = [[-7, -8, -0.3], [25, -8, -0.3], [25, 16, -0.3], [-7, 16, -0.3]].map((p) => {
+const q = proj(p, 0);
+return q[0].toFixed(1) + ',' + q[1].toFixed(1);
+}).join(' ');
+const gridLines = [];
+const gridLabels = [];
+const names = ['A', 'B', 'C', 'D'];
+[0, 1, 2, 3].forEach((i) => {
+const a = proj([[0, 6, 12, 18][i], -1.5, -0.3], 0);
+const b = proj([[0, 6, 12, 18][i], 13.5, -0.3], 0);
+gridLines.push({ x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1) });
+const t = proj([[0, 6, 12, 18][i], -2.6, -0.3], 0);
+gridLabels.push({ x: t[0].toFixed(1), y: (t[1] + 4).toFixed(1), label: names[i] });
+});
+[0, 1, 2].forEach((j) => {
+const a = proj([-1.5, [0, 6, 12][j], -0.3], 0);
+const b = proj([19.5, [0, 6, 12][j], -0.3], 0);
+gridLines.push({ x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1) });
+const t = proj([-2.6, [0, 6, 12][j], -0.3], 0);
+gridLabels.push({ x: t[0].toFixed(1), y: (t[1] + 4).toFixed(1), label: String(j + 1) });
+});
+const triad = [['X', [1, 0, 0], '#FF7A7A'], ['Y', [0, 1, 0], '#7BE08F'], ['Z', [0, 0, 1], '#7FB2FF']].map((t) => {
+const v = t[1];
+const x1 = v[0] * cY - v[1] * sY;
+const y1 = v[0] * sY + v[1] * cY;
+const u = y1 * sP + v[2] * cP;
+const L = 46;
+return { x2: (70 + x1 * L).toFixed(1), y2: (590 - u * L).toFixed(1), lx: (70 + x1 * (L + 12)).toFixed(1), ly: (590 - u * (L + 12) + 4).toFixed(1), color: t[2], label: t[0] };
+});
+const LAYERS = [['arch', 'Architecture', '#7FB6E8'], ['str', 'Structure', '#B8C2CE'], ['hvac', 'HVAC ducts', '#2EC4B6'], ['pipe', 'Chilled water', '#4C8DFF'], ['fire', 'Fire protection', '#F0662E'], ['elec', 'Electrical', '#F2D14B']];
+const layerRows = LAYERS.map((L) => {
+const on = !!c.layers[L[0]];
+return {
+label: L[1], color: L[2], on: on, fill: on ? L[2] : 'transparent', txt: on ? '#FFFFFF' : '#7C8DA1', state: on ? 'On' : 'Off',
+toggle: () => {
+const cc = g();
+const l = Object.assign({}, cc.layers);
+l[L[0]] = !l[L[0]];
+this.setState({ layers: l });
+}
+};
+});
+layerRows.push({ label: 'Clash markers', color: '#FF1744', on: c.clash, fill: c.clash ? '#FF1744' : 'transparent', txt: c.clash ? '#FFFFFF' : '#7C8DA1', state: c.clash ? 'On' : 'Off', toggle: () => this.setState({ clash: !g().clash }) });
+const VIEWS = [['iso', '3D', 35, 27], ['front', 'Front', 0, 0], ['side', 'Side', 90, 0], ['plan', 'Plan', 0, 90]];
+const viewRows = VIEWS.map((v) => {
+const on = c.view === v[0];
+return { label: v[1], on: on, bg: on ? '#8DB0FF' : 'transparent', fg: on ? '#0F1B2A' : '#E7EDF3', bd: on ? '#8DB0FF' : '#34485F', pick: () => this.setState({ yaw: v[2], pitch: v[3], view: v[0], zoom: 1 }) };
+});
+const STOREYS = [['all', 'All'], [0, 'Lobby'], [1, 'Floor 1'], [2, 'Floor 2'], [3, 'Floor 3'], [4, 'Floor 4'], [5, 'Roof']];
+const storeyRows = STOREYS.map((v) => {
+const on = c.storey === v[0];
+return { label: v[1], on: on, bg: on ? '#8DB0FF' : 'transparent', fg: on ? '#0F1B2A' : '#E7EDF3', bd: on ? '#8DB0FF' : '#34485F', pick: () => this.setState({ storey: v[0] }) };
+});
+const exploder = { on: c.explode, label: c.explode ? 'Floors exploded' : 'Explode floors', bg: c.explode ? '#8DB0FF' : 'transparent', fg: c.explode ? '#0F1B2A' : '#E7EDF3', bd: c.explode ? '#8DB0FF' : '#34485F', pick: () => this.setState({ explode: !g().explode }) };
+const DISC = { arch: 'Architecture', str: 'Structure', hvac: 'HVAC', pipe: 'Chilled water', fire: 'Fire protection', elec: 'Electrical' };
+const flo = (s) => (s === 0 ? 'Lobby' : s === 5 ? 'Roof' : 'Floor ' + s);
+let info = null;
+if (selId && selId.charAt(0) === 's') {
+const sd = m.solids[parseInt(selId.slice(1), 10)];
+if (sd) info = { name: sd.name, spec: sd.spec, disc: DISC[sd.layer], floor: (sd.name === 'Ground slab' || sd.name === 'Tree') ? 'Site' : flo(sd.s) };
+} else if (selId && selId.charAt(0) === 'c') {
+const cl = m.clashes[parseInt(selId.slice(1), 10)];
+if (cl) info = { name: 'Clash', spec: cl.label, disc: 'Coordination', floor: flo(cl.s) };
+}
+const clashRows = m.clashes.filter((cl) => c.storey === 'all' || c.storey === cl.s).map((cl) => ({ label: cl.label.charAt(0).toUpperCase() + cl.label.slice(1), floor: flo(cl.s), pick: () => this.setState({ sel: 'c' + cl.id, clash: true }) }));
+const onDown = (e) => {
+try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { }
+const t = e.target;
+const cc = g();
+this._drag = { x: e.clientX, y: e.clientY, yaw: cc.yaw, pitch: cc.pitch, moved: false, id: (t && t.getAttribute) ? t.getAttribute('data-id') : null };
+};
+const onMove = (e) => {
+const d = this._drag;
+if (!d) return;
+const dx = e.clientX - d.x;
+const dy = e.clientY - d.y;
+if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true;
+if (!d.moved) return;
+this._pend = { yaw: d.yaw + dx * 0.4, pitch: Math.max(0, Math.min(90, d.pitch + dy * 0.3)) };
+if (!this._raf) {
+const run = () => {
+this._raf = null;
+const p = this._pend;
+if (p) this.setState({ yaw: p.yaw, pitch: p.pitch, view: 'free' });
+};
+this._raf = (typeof requestAnimationFrame === 'function') ? requestAnimationFrame(run) : setTimeout(run, 16);
+}
+};
+const onUp = (e) => {
+const d = this._drag;
+this._drag = null;
+if (d && !d.moved) this.setState({ sel: d.id || null });
+try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) { }
+};
+return {
+faces: faces, clashFaces: clashFaces, selFaces: selFaces, groundPts: groundPts, gridLines: gridLines, gridLabels: gridLabels, triad: triad,
+layerRows: layerRows, viewRows: viewRows, storeyRows: storeyRows, exploder: exploder,
+stats: { shown: shown, clashes: m.clashes.length },
+info: info || { name: '', spec: '', disc: '', floor: '' }, hasInfo: !!info, noInfo: !info,
+clashRows: clashRows, hasClash: clashRows.length > 0, noClash: clashRows.length === 0,
+rotL: () => this.setState({ yaw: g().yaw - 15, view: 'free' }),
+rotR: () => this.setState({ yaw: g().yaw + 15, view: 'free' }),
+tiltUp: () => this.setState({ pitch: Math.min(90, g().pitch + 10), view: 'free' }),
+tiltDown: () => this.setState({ pitch: Math.max(0, g().pitch - 10), view: 'free' }),
+zoomIn: () => this.setState({ zoom: Math.min(2.4, g().zoom * 1.2) }),
+zoomOut: () => this.setState({ zoom: Math.max(0.6, g().zoom / 1.2) }),
+onDown: onDown, onMove: onMove, onUp: onUp,
+full: c.full, notFull: !c.full,
+stg: c.full ? { pos: 'fixed', inset: '0', z: '50', bd: '0', h: '100%', label: 'Exit full screen' } : { pos: 'relative', inset: 'auto', z: 'auto', bd: '1px solid #2A3C52', h: 'auto', label: 'Full screen' },
+stop: (e) => { e.stopPropagation(); },
+toggleFull: () => {
+if (!g().full) {
+this.setState({ full: true });
+try {
+const el = document.getElementById('model-stage');
+const p = el && el.requestFullscreen ? el.requestFullscreen() : null;
+if (p && p.catch) p.catch(() => { });
+} catch (err) { }
+} else {
+this.setState({ full: false });
+try { if (document.fullscreenElement) document.exitFullscreen(); } catch (err) { }
+}
+}
+};
+}
+}
+const comp = new Component();
+const app = document.getElementById('app');
+const tpl = document.getElementById('tpl');
+const VOID = { input: 1, br: 1, img: 1, hr: 1, meta: 1, link: 1 };
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escA = (s) => esc(s).replace(/"/g, '&quot;');
+const HOLE = /\{\{\s*([^}]*?)\s*\}\}/g;
+const WHOLE = /^\s*\{\{\s*([^}]*?)\s*\}\}\s*$/;
+let handlers = [];
+function look(path, scope) {
+path = path.trim();
+if (path === 'true') return true;
+if (path === 'false') return false;
+let v = scope;
+const parts = path.split('.');
+for (let i = 0; i < parts.length; i++) {
+if (v == null) return undefined;
+v = v[parts[i]];
+}
+return v;
+}
+function interp(str, scope) {
+return str.replace(HOLE, (m, p) => { const v = look(p, scope); return v == null ? '' : String(v); });
+}
+function holeOf(s) {
+const m = WHOLE.exec(s || '');
+return m ? m[1] : '';
+}
+function kids(node, scope, out) {
+node.childNodes.forEach((c) => walk(c, scope, out));
+}
+function walk(node, scope, out) {
+if (node.nodeType === 3) { out.push(esc(interp(node.nodeValue, scope))); return; }
+if (node.nodeType !== 1) return;
+const tag = node.localName;
+if (tag === 'sc-for') {
+const list = look(holeOf(node.getAttribute('list')), scope) || [];
+const as = node.getAttribute('as');
+list.forEach((item, i) => {
+const sc = Object.create(scope);
+sc[as] = item;
+sc.$index = i;
+kids(node, sc, out);
+});
+return;
+}
+if (tag === 'sc-if') {
+if (look(holeOf(node.getAttribute('value')), scope)) kids(node, scope, out);
+return;
+}
+let s = '<' + tag;
+for (let i = 0; i < node.attributes.length; i++) {
+const a = node.attributes[i];
+const name = a.name;
+if (name.indexOf('hint-') === 0) continue;
+const m = WHOLE.exec(a.value);
+if (/^on/i.test(name)) {
+const fn = m ? look(m[1], scope) : null;
+if (typeof fn === 'function') {
+handlers.push(fn);
+s += ' data-h-' + name.slice(2).toLowerCase() + '="' + (handlers.length - 1) + '"';
+}
+continue;
+}
+let val;
+if (m) { const v = look(m[1], scope); val = v == null ? '' : String(v); }
+else val = interp(a.value, scope);
+s += ' ' + name + '="' + escA(val) + '"';
+}
+s += '>';
+out.push(s);
+if (!VOID[tag]) {
+kids(node, scope, out);
+out.push('</' + tag + '>');
+}
+}
+function render() {
+handlers = [];
+const scope = Object.create(comp.renderVals());
+const out = [];
+tpl.content.childNodes.forEach((c) => walk(c, scope, out));
+const next = document.createElement('div');
+next.innerHTML = out.join('');
+morphdom(app, next, {
+childrenOnly: true,
+onBeforeElUpdated: (from) => !(from.id === 'email')
+});
+}
+['click', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((type) => {
+app.addEventListener(type, (e) => {
+const el = e.target && e.target.closest ? e.target.closest('[data-h-' + type + ']') : null;
+if (!el) return;
+const fn = handlers[parseInt(el.getAttribute('data-h-' + type), 10)];
+if (!fn) return;
+const ev = new Proxy(e, {
+get: (t, k) => {
+if (k === 'currentTarget') return el;
+const v = t[k];
+return typeof v === 'function' ? v.bind(t) : v;
+}
+});
+fn(ev);
+});
+});
+render();
+if (comp.componentDidMount) comp.componentDidMount();
+})();
+
+</script>
+</body>
+</html>
