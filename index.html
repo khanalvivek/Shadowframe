@@ -60,7 +60,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #1749
 <span style="display: inline-block; width: 10px; height: 10px; background: #1749D6"></span>
 <span>BIM advocacy for engineers</span>
 </div>
-<h1 style="margin: 24px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(40px, 5vw, 68px); line-height: 1.04; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance">Build it twice. Once in the model, once on site.</h1>
+<h1 style="margin: 24px 0 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(40px, 5vw, 68px); line-height: 1.04; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance">One Model. Every Detail. Better Buildings.</h1>
 <p style="margin: 24px 0 0; max-width: 520px; font-size: 19px; line-height: 1.55; color: #36465A">BIMframe makes the case for Building Information Modelling in engineering. Fewer clashes, clearer decisions, and project data that stays useful long after handover.</p>
 <div style="margin-top: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px">
 <a class="btn" href="#model" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; background: #1749D6; color: #FFFFFF; font-weight: 600; font-size: 16px; text-decoration: none; border-radius: 2px">Explore the 3D model</a>
@@ -134,7 +134,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #1749
 <div style="max-width: 1200px; margin: 0 auto; padding: 96px 32px">
 <div style="font: 500 13px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #8DB0FF">Model explorer</div>
 <h2 style="margin: 20px 0 0; max-width: 780px; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: clamp(32px, 3.8vw, 50px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; color: #FFFFFF">Turn the building over in your hands</h2>
-<p style="margin: 20px 0 0; max-width: 720px; font-size: 18px; line-height: 1.6; color: #B7C4D2">A stepped apartment block with round-column pilotis, cantilevered balconies, timber fins and planted roof terraces, modelled with its services in place: ducts, chilled water, sprinklers, cable trays and plant. Drag to orbit, switch disciplines on and off, pull the floors apart, and select any element to read its properties.</p>
+<p style="margin: 20px 0 0; max-width: 720px; font-size: 18px; line-height: 1.6; color: #B7C4D2">A minimalist neoclassical apartment block with exposed brickwork, stone pilasters, a dentilled cornice, balustraded roof terraces and a columned portico, modelled with its services in place: ducts, chilled water, sprinklers, cable trays and plant. Drag to orbit, switch disciplines on and off, pull the floors apart, and select any element to read its properties.</p>
 
 <div style="margin-top: 48px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
 
@@ -187,7 +187,15 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #1749
 <div style="flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
 
 <div id="model-stage" role="group" aria-label="Interactive 3D building model. Drag to rotate." onPointerDown="{{ onDown }}" onPointerMove="{{ onMove }}" onPointerUp="{{ onUp }}" onPointerCancel="{{ onUp }}" style="position: {{ stg.pos }}; inset: {{ stg.inset }}; z-index: {{ stg.z }}; display: flex; flex-direction: column; justify-content: center; background: #0B1522; border: {{ stg.bd }}; cursor: grab; touch-action: none; user-select: none">
-<svg viewBox="0 0 900 640" role="img" aria-label="Stepped apartment building with structure and services, shown in 3D" style="width: 100%; height: {{ stg.h }}; max-height: 100%; min-height: 0; display: block">
+<svg id="model-svg" data-fast="1" viewBox="0 0 900 640" role="img" aria-label="Stepped apartment building with structure and services, shown in 3D" style="width: 100%; height: {{ stg.h }}; max-height: 100%; min-height: 0; display: block">
+<defs>
+<sc-for list="{{ patterns }}" as="pt" hint-placeholder-count="40">
+<pattern id="{{ pt.id }}" patternUnits="userSpaceOnUse" width="{{ pt.w }}" height="{{ pt.h }}" patternTransform="{{ pt.tf }}">
+<rect width="{{ pt.w }}" height="{{ pt.h }}" fill="{{ pt.bg }}"/>
+<path d="{{ pt.dd }}" fill="{{ pt.pf }}" stroke="{{ pt.ps }}" stroke-width="{{ pt.psw }}"/>
+</pattern>
+</sc-for>
+</defs>
 <polygon points="{{ groundPts }}" fill="#101E30" stroke="#2A3C52" stroke-width="1"/>
 <sc-for list="{{ gridLines }}" as="g" hint-placeholder-count="7">
 <line x1="{{ g.x1 }}" y1="{{ g.y1 }}" x2="{{ g.x2 }}" y2="{{ g.y2 }}" stroke="#34485F" stroke-width="1" stroke-dasharray="6 5"/>
@@ -578,8 +586,8 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #1749
 </div>
 <div style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">
 <div style="margin-bottom: 8px; font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #FFFFFF">Contact</div>
-<span style="padding: 8px 0">[YOUR EMAIL]</span>
-<span style="padding: 8px 0">[YOUR LOCATION]</span>
+<span style="padding: 8px 0">khanalvivek91@gmail.com</span>
+<span style="padding: 8px 0">Kathmandu, Nepal</span>
 </div>
 </div>
 </div>
@@ -597,7 +605,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #1749
 (function () {
 class DCLogic {
 constructor() { this.state = {}; this.props = {}; }
-setState(p) { Object.assign(this.state, p); render(); }
+setState(p, fast) { Object.assign(this.state, p); render(fast); }
 forceUpdate() { render(); }
 }
 class Component extends DCLogic {
@@ -637,7 +645,7 @@ if (!document.fullscreenElement && this.cur().full) this.setState({ full: false 
 }
 cur() {
 const st = this.state || {};
-return Object.assign({ full: false, yaw: 35, pitch: 27, zoom: 1, explode: false, storey: 'all', clash: true, sel: null, view: 'iso' }, st, { layers: Object.assign({ arch: true, str: true, hvac: true, pipe: true, fire: true, elec: true }, st.layers || {}) });
+return Object.assign({ full: false, yaw: 35, pitch: 27, zoom: 1, explode: false, storey: 'all', clash: true, sel: null, view: 'iso' }, st, { layers: Object.assign({ arch: true, fac: true, str: true, hvac: true, pipe: true, fire: true, elec: true }, st.layers || {}) });
 }
 build() {
 if (this._m) return this._m;
@@ -702,8 +710,8 @@ out.push({ v: capA, n: ea });
 out.push({ v: capB, n: eb });
 return out;
 };
-const add = (layer, name, spec, s, color, al, faces) => {
-const o = { id: solids.length, layer: layer, name: name, spec: spec, s: s, rgb: hex(color), al: al, faces: faces, bb: bbOf(faces) };
+const add = (layer, name, spec, s, color, al, faces, bias) => {
+const o = { id: solids.length, layer: layer, name: name, spec: spec, s: s, rgb: hex(color), al: al, faces: faces, bb: bbOf(faces), bias: bias || 0 };
 solids.push(o);
 return o;
 };
@@ -717,7 +725,7 @@ return o;
 const nSeg = (len) => Math.max(1, Math.round(len / 5));
 const glass = (s, v, n) => add('arch', 'Glazing', 'Double-glazed unit 3000 x 2600', s, '#7FB6E8', 0.2, [{ v: v, n: n, dbl: true }]);
 const rail = (s, v, n) => add('arch', 'Glass balustrade', 'Frameless glass 1100', s, '#9ED0F5', 0.28, [{ v: v, n: n, dbl: true }]);
-const bal = (i, s) => s >= 1 && (i + s) % 2 === 0;
+const bal = (i, s) => s >= 2 && (i + s) % 2 === 0;
 
 // ground slab
 for (let i = 0; i < 3; i++) {
@@ -763,47 +771,173 @@ box('str', 'Stair flight', 'Precast stair 1000', s, '#C9D2DC', 1, 2.2, 7.3 + i *
 box('str', 'Lift overrun', 'RC core wall 200', 5, '#9AA7B8', 0.5, 0.4, 7.0, 5 * H, 3.4, 11.6, 5 * H + 2.0);
 box('str', 'Lift car', 'Passenger lift 1000 x 1400', 2, '#E5EAF0', 1, 0.8, 7.5, 2 * H + 0.1, 1.9, 8.9, 2 * H + 2.5);
 
-// facade: glazing, timber fins, balconies
-for (let p = 2; p < 4; p++) {
-glass(0, [[p * 3, -0.2, 0.2], [p * 3 + 3, -0.2, 0.2], [p * 3 + 3, -0.2, H - 0.7], [p * 3, -0.2, H - 0.7]], [0, -1, 0]);
-glass(0, [[p * 3, 12.2, 0.2], [p * 3 + 3, 12.2, 0.2], [p * 3 + 3, 12.2, H - 0.7], [p * 3, 12.2, H - 0.7]], [0, 1, 0]);
-}
-for (let s = 1; s < 5; s++) {
+// ===== facade: minimalist neoclassical order in brick and stone =====
+const BRICK = '#9B4B35';
+const ROUGH = '#D2C9B6';
+const STONE = '#E4DCCB';
+const NORM = { F: [0, -1, 0], B: [0, 1, 0], L: [-1, 0, 0], R: [1, 0, 0] };
+const PLANE = (sd, ext) => (sd === 'F' ? -0.2 : sd === 'B' ? 12.2 : sd === 'L' ? -0.2 : ext + 0.2);
+const quadS = (sd, ext, h0, h1, z0, z1, off) => {
+const c = PLANE(sd, ext) + ((sd === 'F' || sd === 'L') ? -off : off);
+if (sd === 'F' || sd === 'B') return [[h0, c, z0], [h1, c, z0], [h1, c, z1], [h0, c, z1]];
+return [[c, h0, z0], [c, h1, z0], [c, h1, z1], [c, h0, z1]];
+};
+const wq = (s, sd, ext, h0, h1, z0, z1, name, spec, color, pat, off, bias) => add('fac', name, spec, s, color, 1, [{ v: quadS(sd, ext, h0, h1, z0, z1, off || 0), n: NORM[sd], pat: pat || null }], bias || 0);
+const gq = (s, sd, ext, h0, h1, z0, z1) => add('arch', 'Glazing', 'Double-glazed unit', s, '#7FB6E8', 0.28, [{ v: quadS(sd, ext, h0, h1, z0, z1, 0), n: NORM[sd], dbl: true }], 0.3);
+const wb = (s, sd, ext, h0, h1, z0, z1, d, name, spec, color, bias) => {
+const c = PLANE(sd, ext);
+let q;
+if (sd === 'F') q = [h0, c - d, z0, h1, c, z1];
+else if (sd === 'B') q = [h0, c, z0, h1, c + d, z1];
+else if (sd === 'L') q = [c - d, h0, z0, c, h1, z1];
+else q = [c, h0, z0, c + d, h1, z1];
+return add('fac', name, spec, s, color, 1, boxF(q[0], q[1], q[2], q[3], q[4], q[5]), bias || 0);
+};
+const wins = (sd, ext) => {
+const o = [];
+if (sd === 'F') { for (let p = 0; p < ext / 3; p++) o.push([p * 3 + 0.8, p * 3 + 2.2]); return o; }
+if (sd === 'B') { for (let p = 0; p < ext / 6; p++) o.push([p * 6 + 2, p * 6 + 4]); return o; }
+return [[0.8, 2.2], [9.8, 11.2]];
+};
+const row = (s, sd) => {
 const ext = EXT[s];
-const nb = ext / 6;
-const z0 = s * H + 0.2;
-const z1 = (s + 1) * H - 0.7;
-for (let p = 0; p < ext / 3; p++) {
-const x0 = p * 3;
-const x1 = x0 + 3;
-glass(s, [[x0, -0.2, z0], [x1, -0.2, z0], [x1, -0.2, z1], [x0, -0.2, z1]], [0, -1, 0]);
-glass(s, [[x0, 12.2, z0], [x1, 12.2, z0], [x1, 12.2, z1], [x0, 12.2, z1]], [0, 1, 0]);
+const len = (sd === 'F' || sd === 'B') ? ext : 12;
+const zs0 = s * H;
+const zs1 = s * H + 0.9;
+const zh = s * H + 2.5;
+const zf0 = (s + 1) * H - 0.7;
+const pat = s === 0 ? 'rustic' : 'brick';
+const col = s === 0 ? ROUGH : BRICK;
+const wname = s === 0 ? 'Rusticated stone wall' : 'Brick wall';
+const wspec = s === 0 ? 'Rusticated limestone, 450 courses' : 'Facing brick 215 x 65, running bond';
+const zones = (sd === 'F' && s === 0) ? [[0, 6], [12, 18]] : [[0, len]];
+const ws = wins(sd, ext);
+zones.forEach((z) => {
+const a = z[0];
+const b = z[1];
+const qa = a === 0 ? 0.55 : 0;
+const qb = b === len ? 0.55 : 0;
+if (qa) wq(s, sd, ext, a, a + qa, zs0, zf0, 'Quoin course', 'Rusticated stone quoins', ROUGH, 'rustic', 0.02, 0.6);
+if (qb) wq(s, sd, ext, b - qb, b, zs0, zf0, 'Quoin course', 'Rusticated stone quoins', ROUGH, 'rustic', 0.02, 0.6);
+const ia = a + qa;
+const ib = b - qb;
+wq(s, sd, ext, ia, ib, zs0, zs1, wname, wspec, col, pat, 0, 0);
+wq(s, sd, ext, ia, ib, zh, zf0, wname, wspec, col, pat, 0, 0);
+let cur = ia;
+ws.filter((w) => w[0] >= a && w[1] <= b).forEach((w) => {
+if (w[0] - cur > 0.01) wq(s, sd, ext, cur, w[0], zs1, zh, wname, wspec, col, pat, 0, 0);
+cur = w[1];
+gq(s, sd, ext, w[0], w[1], zs1, zs1 + 1.0);
+gq(s, sd, ext, w[0], w[1], zs1 + 1.06, zh);
+wb(s, sd, ext, w[0] - 0.1, w[1] + 0.1, zs1 - 0.1, zs1, 0.16, 'Window sill', 'Stone sill 160', STONE, 1);
+wq(s, sd, ext, w[0] - 0.1, w[1] + 0.1, zh, zh + 0.2, 'Lintel', 'Stone lintel 200', STONE, null, 0.03, 1);
+});
+if (ib - cur > 0.01) wq(s, sd, ext, cur, ib, zs1, zh, wname, wspec, col, pat, 0, 0);
+});
+};
+for (let s = 0; s < 5; s++) ['F', 'B', 'L', 'R'].forEach((sd) => row(s, sd));
+
+// string courses, pilasters
+for (let s = 0; s < 5; s++) {
+const ext = EXT[s];
+const zf0 = (s + 1) * H - 0.7;
+const zf1 = (s + 1) * H;
+wb(s, 'F', ext, -0.1, ext + 0.1, zf0, zf1, 0.1, 'String course', 'Stone string course 700', STONE, 1.2);
+wb(s, 'B', ext, -0.1, ext + 0.1, zf0, zf1, 0.1, 'String course', 'Stone string course 700', STONE, 1.2);
+wb(s, 'L', ext, -0.1, 12.1, zf0, zf1, 0.1, 'String course', 'Stone string course 700', STONE, 1.2);
+wb(s, 'R', ext, -0.1, 12.1, zf0, zf1, 0.1, 'String course', 'Stone string course 700', STONE, 1.2);
+if (s === 0) continue;
+for (let i = 1; i < ext / 6; i++) {
+wb(s, 'F', ext, gx[i] - 0.25, gx[i] + 0.25, s * H, zf0 - 0.25, 0.14, 'Pilaster', 'Stone pilaster 500', STONE, 1);
+wb(s, 'F', ext, gx[i] - 0.32, gx[i] + 0.32, zf0 - 0.25, zf0, 0.2, 'Pilaster capital', 'Stone capital 640', STONE, 1.1);
 }
-for (let p = 0; p < 4; p++) {
-const y0 = p * 3;
-const y1 = y0 + 3;
-glass(s, [[-0.2, y0, z0], [-0.2, y1, z0], [-0.2, y1, z1], [-0.2, y0, z1]], [-1, 0, 0]);
-glass(s, [[ext + 0.2, y0, z0], [ext + 0.2, y1, z0], [ext + 0.2, y1, z1], [ext + 0.2, y0, z1]], [1, 0, 0]);
 }
-const fx = [];
-for (let i = 0; i <= nb; i++) fx.push(gx[i]);
-for (let i = 0; i < nb; i++) if (!bal(i, s)) fx.push(gx[i] + 3);
-fx.forEach((x) => box('arch', 'Timber fin', 'Timber fin 120 x 350', s, '#C98F5B', 1, x - 0.06, -0.6, s * H, x + 0.06, -0.2, (s + 1) * H - 0.2));
+
+// cornice, dentils and balustrade at every roof edge
+[[2, 'F', 18, 12, 18], [2, 'B', 18, 12, 18], [2, 'R', 18, 0, 12], [3, 'F', 12, 6, 12], [3, 'B', 12, 6, 12], [3, 'R', 12, 0, 12], [4, 'F', 6, 0, 6], [4, 'B', 6, 0, 6], [4, 'L', 6, 0, 12], [4, 'R', 6, 0, 12]].forEach((e) => {
+const s = e[0];
+const sd = e[1];
+const ext = e[2];
+const zt = (s + 1) * H;
+wb(s, sd, ext, e[3] - 0.15, e[4] + 0.15, zt - 0.2, zt, 0.32, 'Cornice', 'Stone cornice, 320 projection', STONE, 1.5);
+wq(s, sd, ext, e[3], e[4], zt - 0.36, zt - 0.2, 'Dentil course', 'Stone dentils 180 x 160', STONE, 'dentil', 0.1, 1.6);
+add('fac', 'Balustrade', 'Stone balustrade 850', s, STONE, 1, [{ v: quadS(sd, ext, e[3], e[4], zt, zt + 0.85, 0.08), n: NORM[sd], dbl: true, pat: 'bal' }], 1.2);
+});
+
+// balconies with stone balustrades
+for (let s = 2; s < 5; s++) {
+const nb = EXT[s] / 6;
 for (let i = 0; i < nb; i++) {
 if (!bal(i, s)) continue;
 const x0 = gx[i] + 0.4;
 const x1 = gx[i + 1] - 0.4;
-box('arch', 'Balcony slab', 'RC cantilever 180', s, '#E8E2D6', 1, x0, -1.9, s * H - 0.2, x1, -0.2, s * H);
-rail(s, [[x0, -1.9, s * H], [x1, -1.9, s * H], [x1, -1.9, s * H + 1.1], [x0, -1.9, s * H + 1.1]], [0, -1, 0]);
-rail(s, [[x0, -1.9, s * H], [x0, -0.2, s * H], [x0, -0.2, s * H + 1.1], [x0, -1.9, s * H + 1.1]], [-1, 0, 0]);
-rail(s, [[x1, -1.9, s * H], [x1, -0.2, s * H], [x1, -0.2, s * H + 1.1], [x1, -1.9, s * H + 1.1]], [1, 0, 0]);
+const z0 = s * H;
+box('arch', 'Balcony slab', 'RC cantilever 180', s, STONE, 1, x0, -1.9, z0 - 0.2, x1, -0.2, z0);
+add('fac', 'Balustrade', 'Stone balustrade 850', s, STONE, 1, [{ v: [[x0, -1.9, z0], [x1, -1.9, z0], [x1, -1.9, z0 + 0.85], [x0, -1.9, z0 + 0.85]], n: [0, -1, 0], dbl: true, pat: 'bal' }], 0.8);
+add('fac', 'Balustrade', 'Stone balustrade 850', s, STONE, 1, [{ v: [[x0, -1.9, z0], [x0, -0.2, z0], [x0, -0.2, z0 + 0.85], [x0, -1.9, z0 + 0.85]], n: [-1, 0, 0], dbl: true, pat: 'bal' }], 0.8);
+add('fac', 'Balustrade', 'Stone balustrade 850', s, STONE, 1, [{ v: [[x1, -1.9, z0], [x1, -0.2, z0], [x1, -0.2, z0 + 0.85], [x1, -1.9, z0 + 0.85]], n: [1, 0, 0], dbl: true, pat: 'bal' }], 0.8);
 }
 }
 
-// entrance canopy and landscaping
-box('arch', 'Entrance canopy', 'Steel and glass canopy', 0, '#E8E2D6', 0.85, 5.6, -2.6, 2.75, 12.4, -0.2, 2.9);
-cyl('arch', 'Canopy post', 'Steel post 140', 0, '#E8E2D6', 'z', 0, 2.75, 5.8, -2.4, 0.07, 6);
-cyl('arch', 'Canopy post', 'Steel post 140', 0, '#E8E2D6', 'z', 0, 2.75, 12.2, -2.4, 0.07, 6);
+// entrance: lobby glazing, door, portico with columns and pediment
+gq(0, 'F', 18, 6, 8, 0.2, 2.7);
+gq(0, 'F', 18, 10, 12, 0.2, 2.7);
+gq(0, 'F', 18, 8, 10, 2.4, 2.7);
+wq(0, 'F', 18, 8, 9, 0, 2.4, 'Entrance door', 'Glazed door leaf 1000 x 2400', '#27384D', null, 0.05, 0.5);
+wq(0, 'F', 18, 9, 10, 0, 2.4, 'Entrance door', 'Glazed door leaf 1000 x 2400', '#27384D', null, 0.05, 0.5);
+wb(0, 'F', 18, 7.92, 8.0, 0, 2.5, 0.1, 'Door frame', 'Bronze frame 60', '#9C8A6E', 0.5);
+wb(0, 'F', 18, 9.96, 10.04, 0, 2.5, 0.1, 'Door frame', 'Bronze frame 60', '#9C8A6E', 0.5);
+wb(0, 'F', 18, 7.92, 10.04, 2.4, 2.5, 0.1, 'Door frame', 'Bronze frame 60', '#9C8A6E', 0.5);
+[6.6, 8.2, 9.8, 11.4].forEach((x) => {
+cyl('fac', 'Portico column', 'Stone column 400', 0, STONE, 'z', 0.38, 2.55, x, -2.3, 0.2, 10);
+box('fac', 'Column base', 'Stone base 600', 0, STONE, 1, x - 0.3, -2.6, 0.2, x + 0.3, -2.0, 0.38);
+box('fac', 'Column capital', 'Stone capital 600', 0, STONE, 1, x - 0.3, -2.6, 2.55, x + 0.3, -2.0, 2.75);
+});
+box('fac', 'Entablature', 'Stone architrave and frieze', 0, STONE, 1, 6.2, -2.7, 2.75, 11.8, -0.2, 3.1);
+box('fac', 'Signage band', 'Bronze letter band 3600 x 250', 0, '#1749D6', 1, 7.2, -2.78, 2.82, 10.8, -2.7, 3.04);
+add('fac', 'Pediment', 'Stone pediment', 0, STONE, 1, [
+{ v: [[6.2, -2.7, 3.1], [11.8, -2.7, 3.1], [9.0, -2.7, 3.95]], n: [0, -1, 0] },
+{ v: [[6.2, -2.7, 3.1], [9.0, -2.7, 3.95], [9.0, -0.2, 3.95], [6.2, -0.2, 3.1]], n: [-0.29, 0, 0.96] },
+{ v: [[11.8, -2.7, 3.1], [9.0, -2.7, 3.95], [9.0, -0.2, 3.95], [11.8, -0.2, 3.1]], n: [0.29, 0, 0.96] }
+], 0.8);
+add('fac', 'Tympanum', 'Recessed stone tympanum', 0, '#CFC6B3', 1, [{ v: [[7.0, -2.72, 3.2], [11.0, -2.72, 3.2], [9.0, -2.72, 3.8]], n: [0, -1, 0] }], 1);
+box('fac', 'Entrance step', 'Stone step 150', 0, '#CFC8BA', 1, 6.4, -3.4, 0, 11.6, -2.6, 0.12);
+box('fac', 'Entrance platform', 'Stone paving 200', 0, '#D9D3C6', 1, 6.4, -2.6, 0, 11.6, -0.2, 0.2);
+box('fac', 'Footpath', 'Concrete paving', 0, '#C9CFD6', 1, 8.2, -9.5, 0, 9.8, -3.4, 0.03);
+box('arch', 'Planting bed', 'Shrub planting', 0, '#4FAF6B', 1, -2.5, -3.6, 0, 5.0, -2.6, 0.3);
+box('arch', 'Planting bed', 'Shrub planting', 0, '#4FAF6B', 1, 13.0, -3.6, 0, 19.5, -2.6, 0.3);
+for (let s = 0; s < 3; s++) cyl('fac', 'Downpipe', 'Rainwater pipe 100', s, '#8A99AB', 'z', s * H, (s + 1) * H, 18.55, 12.55, 0.05, 6);
+for (let s = 0; s < 5; s++) cyl('fac', 'Downpipe', 'Rainwater pipe 100', s, '#8A99AB', 'z', s * H, (s + 1) * H, -0.55, 12.55, 0.05, 6);
+
+// plinth, window pediments, keystones, corbels, balustrade piers with urns, lanterns
+wb(0, 'F', 18, -0.1, 6, 0, 0.4, 0.12, 'Plinth', 'Stone plinth course 400', '#B9B09C', 0.8);
+wb(0, 'F', 18, 12, 18.1, 0, 0.4, 0.12, 'Plinth', 'Stone plinth course 400', '#B9B09C', 0.8);
+wb(0, 'B', 18, -0.1, 18.1, 0, 0.4, 0.12, 'Plinth', 'Stone plinth course 400', '#B9B09C', 0.8);
+wb(0, 'L', 18, -0.1, 12.1, 0, 0.4, 0.12, 'Plinth', 'Stone plinth course 400', '#B9B09C', 0.8);
+wb(0, 'R', 18, -0.1, 12.1, 0, 0.4, 0.12, 'Plinth', 'Stone plinth course 400', '#B9B09C', 0.8);
+wins('F', 18).forEach((w) => {
+const zb = 1 * H + 2.5 + 0.2;
+add('fac', 'Window pediment', 'Stone pediment 1700', 1, STONE, 1, [{ v: [[w[0] - 0.1, -0.23, zb], [w[1] + 0.1, -0.23, zb], [(w[0] + w[1]) / 2, -0.23, zb + 0.4]], n: [0, -1, 0] }], 1.3);
+[1, 2].forEach((s) => wb(s, 'F', 18, (w[0] + w[1]) / 2 - 0.09, (w[0] + w[1]) / 2 + 0.09, s * H + 2.38, s * H + 2.7, 0.14, 'Keystone', 'Stone keystone 180', STONE, 1.4));
+});
+for (let s = 2; s < 5; s++) {
+for (let i = 0; i < EXT[s] / 6; i++) {
+if (!bal(i, s)) continue;
+const x0 = gx[i] + 0.4;
+const x1 = gx[i + 1] - 0.4;
+[x0 + 0.1, x1 - 0.4].forEach((cx) => box('fac', 'Balcony corbel', 'Stone corbel 300', s, STONE, 1, cx, -1.7, s * H - 0.55, cx + 0.3, -0.2, s * H - 0.2));
+}
+}
+[[4, [[0, -0.28], [6, -0.28], [0, 12.28], [6, 12.28]]], [3, [[6, -0.28], [12.28, -0.28], [12.28, 12.28], [6, 12.28]]], [2, [[12, -0.28], [18.28, -0.28], [18.28, 12.28], [12, 12.28]]]].forEach((g2) => {
+const zt = (g2[0] + 1) * H;
+g2[1].forEach((q) => {
+box('fac', 'Balustrade pier', 'Stone pier 400 x 400', g2[0], STONE, 1, q[0] - 0.2, q[1] - 0.2, zt, q[0] + 0.2, q[1] + 0.2, zt + 1.0);
+cyl('fac', 'Roof urn', 'Stone urn 260', g2[0], '#D9D0BC', 'z', zt + 1.0, zt + 1.4, q[0], q[1], 0.13, 6);
+});
+});
+box('fac', 'Wall lantern', 'Bronze lantern 140 x 400', 0, '#C9A24E', 1, 7.5, -0.34, 1.9, 7.7, -0.2, 2.3);
+box('fac', 'Wall lantern', 'Bronze lantern 140 x 400', 0, '#C9A24E', 1, 10.3, -0.34, 1.9, 10.5, -0.2, 2.3);
+
 [[-4, -4.5], [3, -5.5], [15, -5.5], [22, 2], [22, 10], [-4, 13]].forEach((t) => {
 cyl('arch', 'Tree', 'Street tree', 0, '#8A6B4C', 'z', 0, 1.6, t[0], t[1], 0.12, 6);
 cyl('arch', 'Tree', 'Street tree', 0, '#4FAF6B', 'z', 1.5, 2.6, t[0], t[1], 1.1, 8);
@@ -814,27 +948,17 @@ cyl('arch', 'Tree', 'Street tree', 0, '#5FC27A', 'z', 2.6, 3.4, t[0], t[1], 0.7,
 box('arch', 'Timber deck', 'Terrace decking', 2, '#B98A5E', 1, 12.3, 1.2, 3 * H, 17.7, 10.8, 3 * H + 0.04);
 box('arch', 'Planter', 'Planter box 600 x 450', 2, '#4FAF6B', 1, 12.6, 0.3, 3 * H, 17.4, 0.9, 3 * H + 0.45);
 box('arch', 'Planter', 'Planter box 600 x 450', 2, '#4FAF6B', 1, 12.6, 11.1, 3 * H, 17.4, 11.7, 3 * H + 0.45);
-rail(2, [[12, -0.2, 3 * H], [18, -0.2, 3 * H], [18, -0.2, 3 * H + 1.1], [12, -0.2, 3 * H + 1.1]], [0, -1, 0]);
-rail(2, [[18.2, 0, 3 * H], [18.2, 12, 3 * H], [18.2, 12, 3 * H + 1.1], [18.2, 0, 3 * H + 1.1]], [1, 0, 0]);
-rail(2, [[12, 12.2, 3 * H], [18, 12.2, 3 * H], [18, 12.2, 3 * H + 1.1], [12, 12.2, 3 * H + 1.1]], [0, 1, 0]);
 
 // terrace and pergola on the fourth-floor roof (x 6 to 12)
 box('arch', 'Timber deck', 'Terrace decking', 3, '#B98A5E', 1, 6.3, 1.2, 4 * H, 11.7, 10.8, 4 * H + 0.04);
 box('arch', 'Planter', 'Planter box 600 x 450', 3, '#4FAF6B', 1, 6.6, 0.3, 4 * H, 11.4, 0.9, 4 * H + 0.45);
 box('arch', 'Planter', 'Planter box 600 x 450', 3, '#4FAF6B', 1, 6.6, 11.1, 4 * H, 11.4, 11.7, 4 * H + 0.45);
-rail(3, [[6, -0.2, 4 * H], [12, -0.2, 4 * H], [12, -0.2, 4 * H + 1.1], [6, -0.2, 4 * H + 1.1]], [0, -1, 0]);
-rail(3, [[12.2, 0, 4 * H], [12.2, 12, 4 * H], [12.2, 12, 4 * H + 1.1], [12.2, 0, 4 * H + 1.1]], [1, 0, 0]);
-rail(3, [[6, 12.2, 4 * H], [12, 12.2, 4 * H], [12, 12.2, 4 * H + 1.1], [6, 12.2, 4 * H + 1.1]], [0, 1, 0]);
 [[6.7, 2.2], [11.3, 2.2], [6.7, 8.8], [11.3, 8.8]].forEach((p) => box('arch', 'Pergola post', 'Timber post 120 x 120', 3, '#C98F5B', 1, p[0] - 0.06, p[1] - 0.06, 4 * H + 0.04, p[0] + 0.06, p[1] + 0.06, 4 * H + 2.6));
 box('arch', 'Pergola beam', 'Timber beam 100 x 150', 3, '#C98F5B', 1, 6.64, 2.14, 4 * H + 2.6, 6.76, 8.86, 4 * H + 2.75);
 box('arch', 'Pergola beam', 'Timber beam 100 x 150', 3, '#C98F5B', 1, 11.24, 2.14, 4 * H + 2.6, 11.36, 8.86, 4 * H + 2.75);
 for (let i = 0; i < 6; i++) box('arch', 'Pergola slat', 'Timber slat 80 x 40', 3, '#D9A06B', 1, 6.64, 2.2 + i * 1.32, 4 * H + 2.75, 11.36, 2.28 + i * 1.32, 4 * H + 2.83);
 
 // roof of the top floor
-box('arch', 'Parapet', 'Concrete upstand 600', 5, '#D5DCE5', 1, -0.3, -0.3, 5 * H, 6.3, -0.1, 5 * H + 0.6);
-box('arch', 'Parapet', 'Concrete upstand 600', 5, '#D5DCE5', 1, -0.3, 12.1, 5 * H, 6.3, 12.3, 5 * H + 0.6);
-box('arch', 'Parapet', 'Concrete upstand 600', 5, '#D5DCE5', 1, -0.3, -0.1, 5 * H, -0.1, 12.1, 5 * H + 0.6);
-box('arch', 'Parapet', 'Concrete upstand 600', 5, '#D5DCE5', 1, 6.1, -0.1, 5 * H, 6.3, 12.1, 5 * H + 0.6);
 
 // services per storey
 for (let s = 0; s < 5; s++) {
@@ -961,6 +1085,8 @@ const vd = nd * sg;
 const dot = vx * -0.35 + vu * 0.62 + vd * -0.7;
 return Math.min(1.05, 0.5 + 0.34 * Math.max(0, dot) + 0.2 * Math.max(0, nz * sg));
 };
+const lod = !!(this._drag && this._drag.moved);
+const FLAT = { brick: [155, 75, 53], rustic: [210, 201, 182], dentil: [200, 192, 176], bal: [228, 220, 203] };
 const selId = c.sel;
 const faces = [];
 const selFaces = [];
@@ -980,8 +1106,17 @@ const q = proj(p, off);
 d += q[2];
 return q[0].toFixed(1) + ',' + q[1].toFixed(1);
 }).join(' ');
-d = d / f.v.length;
-const fill = 'rgba(' + Math.round(sd.rgb[0] * sh) + ',' + Math.round(sd.rgb[1] * sh) + ',' + Math.round(sd.rgb[2] * sh) + ',' + sd.al + ')';
+d = d / f.v.length - (sd.bias || 0);
+let fill;
+if (f.pat && lod) {
+const fc = FLAT[f.pat];
+fill = 'rgba(' + Math.round(fc[0] * sh) + ',' + Math.round(fc[1] * sh) + ',' + Math.round(fc[2] * sh) + ',' + (f.pat === 'bal' ? 0.55 : 1) + ')';
+} else if (f.pat) {
+const lv = Math.max(0, Math.min(4, Math.round((sh - 0.5) / 0.55 * 4)));
+fill = 'url(#' + f.pat + '_' + (Math.abs(f.n[1]) > 0.5 ? 'x' : 'y') + '_' + lv + ')';
+} else {
+fill = 'rgba(' + Math.round(sd.rgb[0] * sh) + ',' + Math.round(sd.rgb[1] * sh) + ',' + Math.round(sd.rgb[2] * sh) + ',' + sd.al + ')';
+}
 faces.push({ d: d, pts: pts, fill: fill, id: 's' + sd.id });
 if (selId === 's' + sd.id) selFaces.push({ pts: pts });
 });
@@ -1036,7 +1171,7 @@ const u = y1 * sP + v[2] * cP;
 const L = 46;
 return { x2: (70 + x1 * L).toFixed(1), y2: (590 - u * L).toFixed(1), lx: (70 + x1 * (L + 12)).toFixed(1), ly: (590 - u * (L + 12) + 4).toFixed(1), color: t[2], label: t[0] };
 });
-const LAYERS = [['arch', 'Architecture', '#7FB6E8'], ['str', 'Structure', '#B8C2CE'], ['hvac', 'HVAC ducts', '#2EC4B6'], ['pipe', 'Chilled water', '#4C8DFF'], ['fire', 'Fire protection', '#F0662E'], ['elec', 'Electrical', '#F2D14B']];
+const LAYERS = [['arch', 'Architecture', '#7FB6E8'], ['fac', 'Facade', '#B4573F'], ['str', 'Structure', '#B8C2CE'], ['hvac', 'HVAC ducts', '#2EC4B6'], ['pipe', 'Chilled water', '#4C8DFF'], ['fire', 'Fire protection', '#F0662E'], ['elec', 'Electrical', '#F2D14B']];
 const layerRows = LAYERS.map((L) => {
 const on = !!c.layers[L[0]];
 return {
@@ -1061,7 +1196,7 @@ const on = c.storey === v[0];
 return { label: v[1], on: on, bg: on ? '#8DB0FF' : 'transparent', fg: on ? '#0F1B2A' : '#E7EDF3', bd: on ? '#8DB0FF' : '#34485F', pick: () => this.setState({ storey: v[0] }) };
 });
 const exploder = { on: c.explode, label: c.explode ? 'Floors exploded' : 'Explode floors', bg: c.explode ? '#8DB0FF' : 'transparent', fg: c.explode ? '#0F1B2A' : '#E7EDF3', bd: c.explode ? '#8DB0FF' : '#34485F', pick: () => this.setState({ explode: !g().explode }) };
-const DISC = { arch: 'Architecture', str: 'Structure', hvac: 'HVAC', pipe: 'Chilled water', fire: 'Fire protection', elec: 'Electrical' };
+const DISC = { arch: 'Architecture', fac: 'Facade', str: 'Structure', hvac: 'HVAC', pipe: 'Chilled water', fire: 'Fire protection', elec: 'Electrical' };
 const flo = (s) => (s === 0 ? 'Lobby' : s === 5 ? 'Roof' : 'Floor ' + s);
 let info = null;
 if (selId && selId.charAt(0) === 's') {
@@ -1090,7 +1225,10 @@ if (!this._raf) {
 const run = () => {
 this._raf = null;
 const p = this._pend;
-if (p) this.setState({ yaw: p.yaw, pitch: p.pitch, view: 'free' });
+if (p) {
+const wasFree = g().view === 'free';
+this.setState({ yaw: p.yaw, pitch: p.pitch, view: 'free' }, wasFree);
+}
 };
 this._raf = (typeof requestAnimationFrame === 'function') ? requestAnimationFrame(run) : setTimeout(run, 16);
 }
@@ -1099,10 +1237,32 @@ const onUp = (e) => {
 const d = this._drag;
 this._drag = null;
 if (d && !d.moved) this.setState({ sel: d.id || null });
+else if (d && d.moved) this.setState({});
 try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) { }
 };
+const O = proj([0, 0, 0], 0);
+const az = proj([0, 0, 1], 0);
+const tfOf = (h) => 'matrix(' + [h[0] - O[0], h[1] - O[1], -(az[0] - O[0]), -(az[1] - O[1]), O[0], O[1]].map((v) => v.toFixed(3)).join(' ') + ')';
+const tfs = { x: tfOf(proj([1, 0, 0], 0)), y: tfOf(proj([0, 1, 0], 0)) };
+const KINDS = {
+brick: { w: 0.48, h: 0.15, bg: [155, 75, 53], fg: [200, 184, 164], d: 'M0 0H0.48M0 0.075H0.48M0.24 0V0.075M0 0.075V0.15', fill: false, sw: 0.022 },
+rustic: { w: 0.9, h: 0.9, bg: [210, 201, 182], fg: [140, 131, 114], d: 'M0 0H0.9M0 0.45H0.9M0.45 0V0.45M0 0.45V0.9', fill: false, sw: 0.035 },
+dentil: { w: 0.3, h: 0.16, bg: [143, 133, 116], fg: [232, 224, 207], d: 'M0 0H0.18V0.16H0Z', fill: true, sw: 0 },
+bal: { w: 0.28, h: 0.85, bg: null, fg: [228, 220, 203], d: 'M0 0H0.28V0.08H0ZM0 0.77H0.28V0.85H0ZM0.09 0.08H0.19V0.77H0.09ZM0.06 0.3H0.22V0.42H0.06Z', fill: true, sw: 0 }
+};
+const patterns = [];
+Object.keys(KINDS).forEach((k) => {
+const K = KINDS[k];
+['x', 'y'].forEach((o) => {
+for (let lv = 0; lv < 5; lv++) {
+const shv = 0.5 + lv * 0.1375;
+const cl = (rgb) => 'rgb(' + rgb.map((v) => Math.round(Math.min(255, v * shv))).join(',') + ')';
+patterns.push({ id: k + '_' + o + '_' + lv, w: K.w, h: K.h, tf: tfs[o], bg: K.bg ? cl(K.bg) : 'none', dd: K.d, pf: K.fill ? cl(K.fg) : 'none', ps: K.fill ? 'none' : cl(K.fg), psw: K.fill ? 0 : K.sw });
+}
+});
+});
 return {
-faces: faces, clashFaces: clashFaces, selFaces: selFaces, groundPts: groundPts, gridLines: gridLines, gridLabels: gridLabels, triad: triad,
+patterns: lod ? [] : patterns, faces: faces, clashFaces: clashFaces, selFaces: selFaces, groundPts: groundPts, gridLines: gridLines, gridLabels: gridLabels, triad: triad,
 layerRows: layerRows, viewRows: viewRows, storeyRows: storeyRows, exploder: exploder,
 stats: { shown: shown, clashes: m.clashes.length },
 info: info || { name: '', spec: '', disc: '', floor: '' }, hasInfo: !!info, noInfo: !info,
@@ -1209,10 +1369,19 @@ kids(node, scope, out);
 out.push('</' + tag + '>');
 }
 }
-function render() {
-handlers = [];
+function render(fast) {
 const scope = Object.create(comp.renderVals());
 const out = [];
+if (fast) {
+const tn = tpl.content.querySelector('[data-fast]');
+const live = document.getElementById('model-svg');
+if (tn && live) {
+kids(tn, scope, out);
+live.innerHTML = out.join('');
+return;
+}
+}
+handlers = [];
 tpl.content.childNodes.forEach((c) => walk(c, scope, out));
 const next = document.createElement('div');
 next.innerHTML = out.join('');
