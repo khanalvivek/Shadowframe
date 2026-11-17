@@ -228,12 +228,14 @@ button {
   display: flex;
   align-items: center;
   text-decoration: none;
+  height: 100px;
+  width:auto;
 }
 
-.site-logo img {
+/* .site-logo img {
   height: 100px;
   width: auto;
-}
+} */
 .nav-menu {
   display: flex;
   align-items: center;
