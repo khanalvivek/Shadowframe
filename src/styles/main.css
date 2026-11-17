@@ -34,7 +34,7 @@ a:hover {
 
 img, svg {
   display: block;
-  max-width: 100%;
+  max-width: 200%;
 }
 
 button {

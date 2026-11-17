@@ -95,5 +95,5 @@ document.addEventListener('DOMContentLoaded', () => {
   // 7. Mount Footer
   app.appendChild(createFooter());
 
-  console.log('BIMframe v2.4 initialized with 15-storey, 5-block mega-complex (~200k m² GFA) & Navisworks MEPF walkthrough loop.');
+  console.log('Shadowframe v2.4 initialized with 15-storey, 5-block mega-complex (~200k m² GFA) & Navisworks MEPF walkthrough loop.');
 });
