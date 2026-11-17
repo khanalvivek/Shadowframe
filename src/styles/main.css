@@ -230,11 +230,10 @@ button {
   text-decoration: none;
 }
 
-.site-logo img {
+/* .site-logo img {
   height: 48px;
   width: auto;
-}
-
+} */
 .nav-menu {
   display: flex;
   align-items: center;
