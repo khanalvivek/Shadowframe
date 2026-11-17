@@ -1,0 +1,25 @@
+{
+  "name": "bimframe",
+  "version": "2.0.0",
+  "description": "BIMframe - An interactive BIM engineering awareness platform & 3D model explorer",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [
+    "bim",
+    "threejs",
+    "engineering",
+    "aec",
+    "ifc",
+    "3d"
+  ],
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.3.8"
+  }
+}
