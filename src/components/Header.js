@@ -4,7 +4,7 @@ export function createHeader() {
   header.innerHTML = `
     <div class="container header-inner">
       <a href="#top" class="site-logo" aria-label="BIMframe home">
-        <img src="./logo-dark.png" alt="BIMframe" style="height: 48px; width: auto" />
+        <img src="./logo-dark.png" alt="BIMframe" height="50" width="auto" />
       </a>
       <nav class="nav-menu" aria-label="Main Navigation">
         <a href="#model" class="nav-link">3D Model</a>
