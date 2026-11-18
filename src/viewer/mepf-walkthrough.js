@@ -1,34 +1,20 @@
 import * as THREE from 'three';
 
-/**
- * MepfWalkthrough — Clean Autodesk Navisworks-style MEPF Coordination Flythrough
- * 
- * Features:
- * - Navisworks discipline color coding (Cyan HVAC Supply, Magenta HVAC Return,
- *   Royal Blue CHW Supply, Sky Blue CHW Return, Signal Red Fire, Safety Yellow Electrical).
- * - "Shaded with Edges" rendering using crisp edge linework for CAD/BIM precision.
- * - Clean technical lighting without murky fog for maximum spatial clarity.
- * - Seamless closed Catmull-Rom spline loop running at 60fps in the landing page background.
- */
 export class MepfWalkthrough {
   constructor(container) {
     this.container = container;
     this.isRunning = true;
-    this.speed = 0.022; // Smooth cinematic cruising speed
+    this.speed = 0.022;
     this.progress = 0;
-    this.showEdges = true;
 
-    // 1. Scene with clean Navisworks light-slate technical backdrop
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0C1522); // Clean dark technical slate
+    this.scene.background = new THREE.Color(0x0C1522);
 
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || 700;
 
-    // 2. Camera: Wide architectural field-of-view (62°) for corridor immersion
-    this.camera = new THREE.PerspectiveCamera(62, width / height, 0.2, 180);
+    this.camera = new THREE.PerspectiveCamera(64, width / height, 0.2, 180);
 
-    // 3. Renderer with antialiasing and high precision
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
@@ -42,23 +28,14 @@ export class MepfWalkthrough {
 
     this.canvas = this.renderer.domElement;
     this.canvas.className = 'navisworks-canvas';
-    this.canvas.style.position = 'absolute';
-    this.canvas.style.top = '0';
-    this.canvas.style.left = '0';
-    this.canvas.style.width = '100%';
-    this.canvas.style.height = '100%';
-    this.canvas.style.objectFit = 'cover';
-    this.canvas.style.pointerEvents = 'none';
-
+    this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;';
     this.container.appendChild(this.canvas);
 
-    this.edgeLines = [];
-    this.buildNavisworksMaterials();
-    this.buildNavisworksCorridor();
-    this.setupCleanLighting();
+    this.buildMaterials();
+    this.buildRichMepfCorridor();
+    this.setupLighting();
     this.setupCameraSpline();
 
-    // Resize Observer for responsive canvas sizing
     this.resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const { width: w, height: h } = entry.contentRect;
@@ -76,293 +53,200 @@ export class MepfWalkthrough {
     requestAnimationFrame(this.animate);
   }
 
-  buildNavisworksMaterials() {
-    // Navisworks Standard Discipline Color Palette
+  buildMaterials() {
     this.mats = {
-      // Structure: Clean architectural concrete
-      structure: new THREE.MeshStandardMaterial({
-        color: 0x94A3B8,
-        roughness: 0.75,
-        metalness: 0.08,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      }),
-      // HVAC Supply Air: Navisworks Vibrant Cyan / Teal
-      hvacSupply: new THREE.MeshStandardMaterial({
-        color: 0x06B6D4,
-        roughness: 0.28,
-        metalness: 0.82,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      }),
-      // HVAC Return Air: Navisworks Magenta / Purple
-      hvacReturn: new THREE.MeshStandardMaterial({
-        color: 0xD946EF,
-        roughness: 0.32,
-        metalness: 0.78,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      }),
-      // Chilled Water Supply: Vivid Royal Blue
-      chwSupply: new THREE.MeshStandardMaterial({
-        color: 0x2563EB,
-        roughness: 0.3,
-        metalness: 0.25,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      }),
-      // Chilled Water Return: Sky Cyan Blue
-      chwReturn: new THREE.MeshStandardMaterial({
-        color: 0x38BDF8,
-        roughness: 0.3,
-        metalness: 0.25,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      }),
-      // Fire Sprinklers: Signal Red
-      fireSprinkler: new THREE.MeshStandardMaterial({
-        color: 0xEF4444,
-        roughness: 0.25,
-        metalness: 0.5,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      }),
-      // Electrical Containment: Navisworks Safety Amber / Yellow
-      elecTray: new THREE.MeshStandardMaterial({
-        color: 0xF59E0B,
-        roughness: 0.35,
-        metalness: 0.7,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      }),
-      // Brass Valves & Sprinkler Heads
-      brassValve: new THREE.MeshStandardMaterial({
-        color: 0xFBBF24,
-        roughness: 0.25,
-        metalness: 0.88
-      }),
-      // Cables (Power Orange & Telecom Blue)
+      structure: new THREE.MeshStandardMaterial({ color: 0x64748B, roughness: 0.78, metalness: 0.08 }),
+      hvacSupply: new THREE.MeshStandardMaterial({ color: 0x06B6D4, roughness: 0.28, metalness: 0.82 }),
+      hvacReturn: new THREE.MeshStandardMaterial({ color: 0xD946EF, roughness: 0.32, metalness: 0.78 }),
+      acUnit: new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.35, metalness: 0.55 }),
+      acGrill: new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.5, metalness: 0.7 }),
+      coldWater: new THREE.MeshStandardMaterial({ color: 0x2563EB, roughness: 0.3, metalness: 0.3 }),
+      hotWater: new THREE.MeshStandardMaterial({ color: 0xF97316, roughness: 0.3, metalness: 0.3 }),
+      chwSupply: new THREE.MeshStandardMaterial({ color: 0x0284C7, roughness: 0.3, metalness: 0.3 }),
+      drainPipe: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.15 }),
+      firePipe: new THREE.MeshStandardMaterial({ color: 0xEF4444, roughness: 0.25, metalness: 0.5 }),
+      elecTray: new THREE.MeshStandardMaterial({ color: 0xF59E0B, roughness: 0.35, metalness: 0.72 }),
+      brassValve: new THREE.MeshStandardMaterial({ color: 0xFBBF24, roughness: 0.25, metalness: 0.88 }),
       cablePower: new THREE.MeshStandardMaterial({ color: 0xEA580C, roughness: 0.5 }),
       cableData: new THREE.MeshStandardMaterial({ color: 0x3B82F6, roughness: 0.5 }),
-      // Technical Edge Linework (Navisworks Shaded with Edges)
-      edgeLine: new THREE.LineBasicMaterial({
-        color: 0x050C17,
-        linewidth: 1.5
-      })
+      cableFire: new THREE.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.5 }),
+      edgeLine: new THREE.LineBasicMaterial({ color: 0x050C17 })
     };
   }
 
-  setupCleanLighting() {
-    // Crisp ambient illumination for total spatial visibility
-    const amb = new THREE.AmbientLight(0xE2E8F0, 1.4);
-    this.scene.add(amb);
-
-    // Primary key sunlight for clean specular reflections on sheet metal
+  setupLighting() {
+    this.scene.add(new THREE.AmbientLight(0xE2E8F0, 1.45));
     const sun = new THREE.DirectionalLight(0xFFFFFF, 2.2);
     sun.position.set(20, -30, 40);
     this.scene.add(sun);
 
-    // Accent technical inspection spotlights along the service corridor
-    const spotCyan = new THREE.PointLight(0x06B6D4, 2.8, 25);
-    spotCyan.position.set(-1.5, 12, 3.2);
-    this.scene.add(spotCyan);
-
-    const spotYellow = new THREE.PointLight(0xF59E0B, 2.8, 25);
-    spotYellow.position.set(-3.5, 28, 3.2);
-    this.scene.add(spotYellow);
-
-    const spotBlue = new THREE.PointLight(0x3B82F6, 2.8, 25);
-    spotBlue.position.set(1.0, 44, 3.2);
-    this.scene.add(spotBlue);
+    const lights = [
+      [0x06B6D4, -1.5, 10, 3.2],
+      [0xF59E0B, -3.5, 25, 3.2],
+      [0x3B82F6, 1.5, 40, 3.2],
+      [0xEF4444, 0.0, 52, 3.2]
+    ];
+    lights.forEach(([col, x, y, z]) => {
+      const pt = new THREE.PointLight(col, 2.8, 28);
+      pt.position.set(x, y, z);
+      this.scene.add(pt);
+    });
   }
 
-  // Helper: creates solid mesh + Navisworks crisp dark edge outlines
   addMeshWithEdges(group, geo, mat) {
     const mesh = new THREE.Mesh(geo, mat);
     group.add(mesh);
-
-    // Add Navisworks black CAD outline edges
     const edgesGeo = new THREE.EdgesGeometry(geo, 24);
-    const line = new THREE.LineSegments(edgesGeo, this.mats.edgeLine);
-    mesh.add(line);
-    this.edgeLines.push(line);
-
+    mesh.add(new THREE.LineSegments(edgesGeo, this.mats.edgeLine));
     return mesh;
   }
 
-  buildNavisworksCorridor() {
+  buildRichMepfCorridor() {
     const corridor = new THREE.Group();
     this.scene.add(corridor);
+    const L = 84;
 
-    const corridorLength = 80;
+    // Structural Slabs, Columns & Transverse Beams
+    const slabGeo = new THREE.BoxGeometry(12, L, 0.3);
+    const ceil = this.addMeshWithEdges(corridor, slabGeo, this.mats.structure);
+    ceil.position.set(0, L / 2 - 10, 4.3);
+    const flr = this.addMeshWithEdges(corridor, slabGeo, this.mats.structure);
+    flr.position.set(0, L / 2 - 10, -0.2);
 
-    // 1. Structural Concrete Slabs (Ceiling Soffit & Floor)
-    const slabGeo = new THREE.BoxGeometry(11, corridorLength, 0.3);
-    const ceiling = this.addMeshWithEdges(corridor, slabGeo, this.mats.structure);
-    ceiling.position.set(0, corridorLength / 2 - 10, 4.2);
-
-    const floor = this.addMeshWithEdges(corridor, slabGeo, this.mats.structure);
-    floor.position.set(0, corridorLength / 2 - 10, -0.2);
-
-    // Structural Concrete Columns & Transfer Girders every 10m
-    for (let y = -10; y <= 60; y += 10) {
-      // 600x600 RC Columns on sides
-      const colGeo = new THREE.BoxGeometry(0.6, 0.6, 4.2);
-      const colL = this.addMeshWithEdges(corridor, colGeo, this.mats.structure);
-      colL.position.set(-5.0, y, 2.0);
-
-      const colR = this.addMeshWithEdges(corridor, colGeo, this.mats.structure);
-      colR.position.set(5.0, y, 2.0);
-
-      // Transverse Beam spanning across ceiling
-      const beamGeo = new THREE.BoxGeometry(10.6, 0.4, 0.65);
-      const beam = this.addMeshWithEdges(corridor, beamGeo, this.mats.structure);
-      beam.position.set(0, y, 3.75);
+    for (let y = -10; y <= 64; y += 8) {
+      [-5.4, 5.4].forEach((cx) => {
+        const col = this.addMeshWithEdges(corridor, new THREE.BoxGeometry(0.6, 0.6, 4.3), this.mats.structure);
+        col.position.set(cx, y, 2.05);
+      });
+      const beam = this.addMeshWithEdges(corridor, new THREE.BoxGeometry(11.4, 0.4, 0.65), this.mats.structure);
+      beam.position.set(0, y, 3.85);
     }
 
-    // 2. Navisworks HVAC Supply Air Duct (1400 x 700 mm Cyan)
-    const supplyDuctGeo = new THREE.BoxGeometry(1.4, corridorLength - 4, 0.7);
-    const supplyDuct = this.addMeshWithEdges(corridor, supplyDuctGeo, this.mats.hvacSupply);
-    supplyDuct.position.set(-1.8, corridorLength / 2 - 10, 3.0);
+    // 1. HVAC Primary Rectangular Supply Duct (1400x650mm) + Branches + VAV Boxes
+    const supplyDuct = this.addMeshWithEdges(corridor, new THREE.BoxGeometry(1.4, L - 4, 0.65), this.mats.hvacSupply);
+    supplyDuct.position.set(-1.7, L / 2 - 10, 3.15);
 
-    // Transverse Duct Reinforcement Flanges every 3 meters
-    const flangeGeo = new THREE.BoxGeometry(1.48, 0.08, 0.78);
-    for (let y = -8; y <= 58; y += 3) {
-      const flange = this.addMeshWithEdges(corridor, flangeGeo, this.mats.hvacSupply);
-      flange.position.set(-1.8, y, 3.0);
-
-      // Unistrut Trapeze Hangers holding the duct
-      const hangerGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.8, 8);
-      const hL = this.addMeshWithEdges(corridor, hangerGeo, this.mats.structure);
-      hL.position.set(-2.6, y, 3.65);
-      const hR = this.addMeshWithEdges(corridor, hangerGeo, this.mats.structure);
-      hR.position.set(-1.0, y, 3.65);
+    for (let y = -6; y <= 60; y += 6) {
+      // VAV Terminal Box
+      const vav = this.addMeshWithEdges(corridor, new THREE.BoxGeometry(0.9, 0.8, 0.45), this.mats.acUnit);
+      vav.position.set(-0.4, y, 3.1);
+      // Branch Duct to Diffuser
+      const br = this.addMeshWithEdges(corridor, new THREE.BoxGeometry(2.2, 0.4, 0.3), this.mats.hvacSupply);
+      br.position.set(0.8, y, 3.1);
+      const diff = this.addMeshWithEdges(corridor, new THREE.BoxGeometry(0.6, 0.6, 0.08), this.mats.acGrill);
+      diff.position.set(1.8, y, 2.9);
     }
 
-    // Secondary Supply Duct Branch Crossings
-    for (let y = 0; y <= 50; y += 15) {
-      const branchGeo = new THREE.BoxGeometry(2.5, 0.5, 0.35);
-      const branch = this.addMeshWithEdges(corridor, branchGeo, this.mats.hvacSupply);
-      branch.position.set(0.2, y, 3.1);
+    // 2. Spiral Return Air Duct (520mm dia)
+    const retDuct = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.26, 0.26, L - 4, 20), this.mats.hvacReturn);
+    retDuct.position.set(3.2, L / 2 - 10, 3.0);
 
-      // Supply Diffusers
-      const diffGeo = new THREE.BoxGeometry(0.6, 0.6, 0.1);
-      const diff = this.addMeshWithEdges(corridor, diffGeo, this.mats.hvacSupply);
-      diff.position.set(1.4, y, 2.85);
+    // 3. Ceiling-Suspended Cassette & Ducted AC Indoor Units + Refrigerant Copper Pipes
+    for (let y = 2; y <= 58; y += 14) {
+      const acBody = this.addMeshWithEdges(corridor, new THREE.BoxGeometry(1.5, 1.1, 0.36), this.mats.acUnit);
+      acBody.position.set(2.4, y, 2.35);
+      const acLouver = this.addMeshWithEdges(corridor, new THREE.BoxGeometry(1.3, 0.9, 0.04), this.mats.acGrill);
+      acLouver.position.set(2.4, y, 2.16);
+      // Fan Grille on side
+      const fanRing = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), this.mats.acGrill);
+      fanRing.rotation.z = Math.PI / 2;
+      fanRing.position.set(1.64, y, 2.35);
     }
-
-    // 3. Navisworks HVAC Return Air Duct (500 mm dia Magenta)
-    const returnDuctGeo = new THREE.CylinderGeometry(0.26, 0.26, corridorLength - 4, 20);
-    const returnDuct = this.addMeshWithEdges(corridor, returnDuctGeo, this.mats.hvacReturn);
-    returnDuct.position.set(2.8, corridorLength / 2 - 10, 2.9);
-
-    // Return Duct Radial Rib Brackets
-    const ribGeo = new THREE.TorusGeometry(0.28, 0.03, 8, 20);
-    for (let y = -8; y <= 58; y += 4) {
-      const rib = this.addMeshWithEdges(corridor, ribGeo, this.mats.hvacReturn);
-      rib.rotation.x = Math.PI / 2;
-      rib.position.set(2.8, y, 2.9);
-    }
-
-    // 4. Navisworks Chilled Water Pipe Headers (DN150 Supply & Return)
-    const chwGeo = new THREE.CylinderGeometry(0.12, 0.12, corridorLength - 4, 16);
-    
-    // Blue Supply Header
-    const chwSupply = this.addMeshWithEdges(corridor, chwGeo, this.mats.chwSupply);
-    chwSupply.position.set(0.6, corridorLength / 2 - 10, 3.3);
-
-    // Sky Cyan Return Header
-    const chwReturn = this.addMeshWithEdges(corridor, chwGeo, this.mats.chwReturn);
-    chwReturn.position.set(1.1, corridorLength / 2 - 10, 3.3);
-
-    // Hydronic In-Line Valves with Red and Blue Handwheels
-    const valveGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.45, 12);
-    const wheelGeo = new THREE.TorusGeometry(0.19, 0.025, 8, 24);
-
-    [4, 24, 44].forEach((vy) => {
-      // Supply Valve
-      const v1 = this.addMeshWithEdges(corridor, valveGeo, this.mats.brassValve);
-      v1.position.set(0.6, vy, 3.3);
-      const w1 = this.addMeshWithEdges(corridor, wheelGeo, this.mats.fireSprinkler);
-      w1.rotation.x = Math.PI / 2;
-      w1.position.set(0.6, vy, 3.55);
-
-      // Return Valve
-      const v2 = this.addMeshWithEdges(corridor, valveGeo, this.mats.brassValve);
-      v2.position.set(1.1, vy, 3.3);
-      const w2 = this.addMeshWithEdges(corridor, wheelGeo, this.mats.chwSupply);
-      w2.rotation.x = Math.PI / 2;
-      w2.position.set(1.1, vy, 3.55);
+    // Insulated Refrigerant Twin Lines (Liquid & Suction)
+    [2.1, 2.22].forEach((rx) => {
+      const refPipe = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.032, 0.032, L - 4, 12), this.mats.chwSupply);
+      refPipe.position.set(rx, L / 2 - 10, 2.62);
     });
 
-    // 5. Navisworks Fire Sprinkler Main (Signal Red DN100 with Pendant Drops)
-    const sprinklerMainGeo = new THREE.CylinderGeometry(0.065, 0.065, corridorLength - 4, 16);
-    const sprinklerMain = this.addMeshWithEdges(corridor, sprinklerMainGeo, this.mats.fireSprinkler);
-    sprinklerMain.position.set(-0.3, corridorLength / 2 - 10, 2.5);
+    // 4. All Types & Sizes of Pipes:
+    // Cold Water Supply Main (DN100 - Royal Blue)
+    const cwMain = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.09, 0.09, L - 4, 16), this.mats.coldWater);
+    cwMain.position.set(0.35, L / 2 - 10, 3.4);
+    // Cold Water Sub-branch (DN50)
+    const cwSub = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.045, 0.045, L - 4, 12), this.mats.coldWater);
+    cwSub.position.set(0.55, L / 2 - 10, 3.4);
 
-    // Pendant Sprinkler Heads
-    const dropGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.35, 8);
-    dropGeo.rotateX(Math.PI / 2);
-    const headGeo = new THREE.ConeGeometry(0.045, 0.06, 8);
-    headGeo.rotateX(Math.PI);
+    // Hot Water Supply & Return Pipes (DN80 & DN40 - Orange)
+    const hwMain = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.075, 0.075, L - 4, 16), this.mats.hotWater);
+    hwMain.position.set(0.85, L / 2 - 10, 3.4);
+    const hwRet = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.04, 0.04, L - 4, 12), this.mats.hotWater);
+    hwRet.position.set(1.05, L / 2 - 10, 3.4);
 
-    for (let py = -8; py <= 58; py += 3.5) {
-      const drop = this.addMeshWithEdges(corridor, dropGeo, this.mats.fireSprinkler);
-      drop.position.set(-0.3, py, 2.3);
+    // Chilled Water Header (DN200 - Sky Blue)
+    const chwMain = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.14, 0.14, L - 4, 16), this.mats.chwSupply);
+    chwMain.position.set(1.4, L / 2 - 10, 3.35);
 
-      const head = this.addMeshWithEdges(corridor, headGeo, this.mats.brassValve);
-      head.position.set(-0.3, py, 2.1);
+    // Soil & Sanitary Drainage Pipe (DN150 - Dark Slate PVC)
+    const drainMain = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.11, 0.11, L - 4, 16), this.mats.drainPipe);
+    drainMain.position.set(4.3, L / 2 - 10, 2.55);
+
+    // Isolation Valves & Pressure Gauges along Pipe Rack
+    for (let vy = 0; vy <= 56; vy += 14) {
+      [0.35, 0.85, 1.4].forEach((px) => {
+        const vBody = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.13, 0.13, 0.35, 12), this.mats.brassValve);
+        vBody.position.set(px, vy, 3.4);
+        const wheel = this.addMeshWithEdges(corridor, new THREE.TorusGeometry(0.16, 0.022, 8, 20), this.mats.firePipe);
+        wheel.rotation.x = Math.PI / 2;
+        wheel.position.set(px, vy, 3.6);
+      });
     }
 
-    // 6. Navisworks Electrical Cable Containment Trays (Safety Yellow 600x100mm)
-    const trayGeo = new THREE.BoxGeometry(0.75, corridorLength - 4, 0.1);
-    
-    // Upper Tray (High Voltage)
-    const tray1 = this.addMeshWithEdges(corridor, trayGeo, this.mats.elecTray);
-    tray1.position.set(-3.8, corridorLength / 2 - 10, 2.8);
+    // 5. Firefighting Main (DN150 Red) + Branch Range Pipes (DN50) + Pendant Sprinklers
+    const fireMain = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.095, 0.095, L - 4, 16), this.mats.firePipe);
+    fireMain.position.set(-0.35, L / 2 - 10, 2.55);
 
-    // Lower Tray (Data & Telecom)
-    const tray2 = this.addMeshWithEdges(corridor, trayGeo, this.mats.elecTray);
-    tray2.position.set(-3.8, corridorLength / 2 - 10, 2.2);
+    for (let py = -8; py <= 60; py += 3.5) {
+      // Cross branch pipe
+      const fBranch = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.032, 0.032, 3.6, 10), this.mats.firePipe);
+      fBranch.rotation.z = Math.PI / 2;
+      fBranch.position.set(0.5, py, 2.55);
 
-    // Multi-circuit Cable Bundles
-    const cableGeo = new THREE.CylinderGeometry(0.04, 0.04, corridorLength - 4, 8);
-    [-4.05, -3.8, -3.55].forEach((cx, idx) => {
-      // Power Cables (Orange)
-      const pCable = new THREE.Mesh(cableGeo, this.mats.cablePower);
-      pCable.position.set(cx, corridorLength / 2 - 10, 2.9);
-      corridor.add(pCable);
+      // Pendant Drops & Brass Sprinkler Deflectors
+      [-0.35, 1.8].forEach((sx) => {
+        const drop = this.addMeshWithEdges(corridor, new THREE.CylinderGeometry(0.018, 0.018, 0.32, 8), this.mats.firePipe);
+        drop.rotation.x = Math.PI / 2;
+        drop.position.set(sx, py, 2.38);
+        const head = this.addMeshWithEdges(corridor, new THREE.ConeGeometry(0.045, 0.06, 8), this.mats.brassValve);
+        head.rotation.x = Math.PI;
+        head.position.set(sx, py, 2.2);
+      });
+    }
 
-      // Data Cables (Blue)
-      const dCable = new THREE.Mesh(cableGeo, this.mats.cableData);
-      dCable.position.set(cx, corridorLength / 2 - 10, 2.3);
-      corridor.add(dCable);
+    // 6. 3-Tier Perforated Cable Trays + Multi-Core Wire Bundles (HV Power, Data, Fire Alarm)
+    const trayLevels = [
+      { z: 3.1, cableMat: this.mats.cablePower },
+      { z: 2.55, cableMat: this.mats.cableData },
+      { z: 2.0, cableMat: this.mats.cableFire }
+    ];
+    trayLevels.forEach(({ z, cableMat }) => {
+      const trayBase = this.addMeshWithEdges(corridor, new THREE.BoxGeometry(0.85, L - 4, 0.05), this.mats.elecTray);
+      trayBase.position.set(-3.9, L / 2 - 10, z);
+      // Side flanges
+      [-4.31, -3.49].forEach((fx) => {
+        const flange = this.addMeshWithEdges(corridor, new THREE.BoxGeometry(0.03, L - 4, 0.12), this.mats.elecTray);
+        flange.position.set(fx, L / 2 - 10, z + 0.04);
+      });
+      // 4 Wire Bundles per tray
+      [-4.16, -3.99, -3.81, -3.64].forEach((wx) => {
+        const wireBundle = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, L - 4, 8), cableMat);
+        wireBundle.position.set(wx, L / 2 - 10, z + 0.065);
+        corridor.add(wireBundle);
+      });
     });
   }
 
   setupCameraSpline() {
-    // Navisworks Camera Walkthrough Path
-    // Smoothly cruises through the service corridor at eye-level with the MEPF services
     const points = [
-      new THREE.Vector3(0.0, -8.0, 1.9),
-      new THREE.Vector3(-0.3, 8.0, 2.15),
-      new THREE.Vector3(0.4, 24.0, 1.85),
-      new THREE.Vector3(-0.6, 38.0, 2.2),
-      new THREE.Vector3(0.3, 52.0, 1.9),
-      new THREE.Vector3(1.2, 58.0, 2.05),
-      // Loop back along right side of corridor
-      new THREE.Vector3(2.0, 44.0, 2.25),
-      new THREE.Vector3(1.6, 26.0, 2.0),
-      new THREE.Vector3(1.0, 8.0, 1.85)
+      new THREE.Vector3(0.0, -8.0, 1.85),
+      new THREE.Vector3(-0.4, 8.0, 2.1),
+      new THREE.Vector3(0.5, 24.0, 1.8),
+      new THREE.Vector3(-0.6, 40.0, 2.15),
+      new THREE.Vector3(0.4, 54.0, 1.85),
+      new THREE.Vector3(1.3, 60.0, 2.0),
+      new THREE.Vector3(2.0, 44.0, 2.2),
+      new THREE.Vector3(1.5, 26.0, 1.95),
+      new THREE.Vector3(0.9, 8.0, 1.8)
     ];
-
     this.spline = new THREE.CatmullRomCurve3(points);
     this.spline.closed = true;
   }
@@ -370,50 +254,19 @@ export class MepfWalkthrough {
   animate() {
     if (!this.isRunning) return;
     requestAnimationFrame(this.animate);
-
     const delta = this.clock.getDelta();
-    // Progress smoothly loops from 0.0 to 1.0
     this.progress = (this.progress + delta * this.speed) % 1.0;
-
     const camPos = this.spline.getPointAt(this.progress);
     const lookAtPos = this.spline.getPointAt((this.progress + 0.04) % 1.0);
-
     this.camera.position.copy(camPos);
     this.camera.lookAt(lookAtPos);
-
     this.renderer.render(this.scene, this.camera);
-  }
-
-  toggleEdges(show) {
-    this.showEdges = show;
-    this.edgeLines.forEach((line) => {
-      line.visible = show;
-    });
-  }
-
-  setSpeed(newSpeed) {
-    this.speed = newSpeed;
-  }
-
-  pause() {
-    this.isRunning = false;
-  }
-
-  resume() {
-    if (!this.isRunning) {
-      this.isRunning = true;
-      requestAnimationFrame(this.animate);
-    }
   }
 
   destroy() {
     this.isRunning = false;
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect();
-    }
+    if (this.resizeObserver) this.resizeObserver.disconnect();
     this.renderer.dispose();
-    if (this.canvas && this.canvas.parentNode) {
-      this.canvas.parentNode.removeChild(this.canvas);
-    }
+    if (this.canvas && this.canvas.parentNode) this.canvas.parentNode.removeChild(this.canvas);
   }
 }

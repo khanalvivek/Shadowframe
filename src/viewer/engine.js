@@ -10,18 +10,10 @@ import { InteractionManager } from './interaction.js';
 export class BimViewerEngine {
   constructor(containerElement) {
     this.container = containerElement;
-
-    // 1. Scene
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0F1B2A);
 
-    // 2. WebGL Renderer
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: 'high-performance',
-      stencil: false
-    });
-
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: false });
     const width = this.container.clientWidth || 900;
     const height = this.container.clientHeight || 640;
 
@@ -34,50 +26,47 @@ export class BimViewerEngine {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.container.appendChild(this.renderer.domElement);
-    this.renderer.domElement.style.width = '100%';
-    this.renderer.domElement.style.height = '100%';
-    this.renderer.domElement.style.display = 'block';
+    this.renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;';
 
-    // 3. Materials Manager
     this.materialsManager = new MaterialsManager();
-
-    // 4. Lighting & Environment (Sky, Sun, Plaza, Ground, Trees, Grids)
     this.lighting = new LightingEnvironment(this.scene, this.renderer);
-
-    // 5. Building Model Builder
     this.building = new BuildingBuilder(this.materialsManager);
     this.scene.add(this.building.root);
-
-    // 6. Clash Detection Visuals
     this.clashManager = new ClashManager(this.scene, this.materialsManager);
-
-    // 7. Camera & OrbitControls
     this.cameraManager = new CameraManager(this.renderer, this.container);
+    this.interaction = new InteractionManager(this.cameraManager.camera, this.renderer.domElement, this.building, this.clashManager);
 
-    // 8. Interaction (Raycasting, Hover, Selection)
-    this.interaction = new InteractionManager(
-      this.cameraManager.camera,
-      this.renderer.domElement,
-      this.building,
-      this.clashManager
-    );
-
-    // Animation & Render State
     this.clock = new THREE.Clock();
     this.isRunning = true;
-    this.renderMode = 'realistic'; // 'realistic' | 'technical'
-
-    // Explode animation lerping
+    this.renderMode = 'realistic';
     this.targetExplode = 0;
     this.currentExplode = 0;
 
-    // Resize Observer
+    // Automatic Interior Walkthrough Spline & State
+    this.isAutoWalkthrough = false;
+    this.walkProgress = 0;
+    this.walkSpline = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(60, 70, 2.3),    // Enter Level 0 West Lobby
+      new THREE.Vector3(73, 69, 2.5),    // View CLASH-03 (Fire Main vs LED) & Supply Duct
+      new THREE.Vector3(85, 69, 2.5),    // Central MEPF Spine (Fire, Sprinklers, Cable Trays)
+      new THREE.Vector3(102, 70, 2.5),   // Cold & Hot Water Mains
+      new THREE.Vector3(114, 68, 2.1),   // Kitchen & Washroom Water Connections
+      new THREE.Vector3(114, 73, 2.1),   // Washroom Fixtures
+      new THREE.Vector3(98, 70, 6.8),    // Ascend to Level 1
+      new THREE.Vector3(84, 70, 6.8),    // Inspect CLASH-01 (Duct vs RC Beam)
+      new THREE.Vector3(70, 52, 6.5),    // Engineering Workstations & Monitors
+      new THREE.Vector3(98, 86, 6.5),    // Ceiling AC Units & Branch Ducts
+      new THREE.Vector3(104, 72.5, 10.8),// Ascend to Level 2 & Inspect CLASH-02
+      new THREE.Vector3(78, 67, 10.6),   // Level 2 Server Racks & Cable Trays
+      new THREE.Vector3(62, 70, 2.4)     // Loop back to Level 0 Lobby
+    ], true);
+
     this.resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        const { width, height } = entry.contentRect;
-        if (width > 0 && height > 0) {
-          this.renderer.setSize(width, height, false);
-          this.cameraManager.resize(width, height);
+        const { width: w, height: h } = entry.contentRect;
+        if (w > 0 && h > 0) {
+          this.renderer.setSize(w, h, false);
+          this.cameraManager.resize(w, h);
         }
       }
     });
@@ -89,73 +78,88 @@ export class BimViewerEngine {
 
   animate() {
     if (!this.isRunning) return;
-
     requestAnimationFrame(this.animate);
 
     const delta = this.clock.getDelta();
     const elapsedTime = this.clock.getElapsedTime();
 
-    // Smoothly animate explode offset
     if (Math.abs(this.currentExplode - this.targetExplode) > 0.005) {
       this.currentExplode = THREE.MathUtils.lerp(this.currentExplode, this.targetExplode, 0.1);
       this.building.setExplodeOffset(this.currentExplode);
       this.clashManager.setExplodeOffset(this.currentExplode);
     }
 
-    // Update camera controls
-    this.cameraManager.update();
+    // Update animated road vehicles & walking pedestrians
+    this.lighting.update(elapsedTime);
 
-    // Update pulsing clash markers
+    if (this.isAutoWalkthrough) {
+      this.walkProgress = (this.walkProgress + delta * 0.028) % 1.0;
+      const pos = this.walkSpline.getPointAt(this.walkProgress);
+      const lookTarget = this.walkSpline.getPointAt((this.walkProgress + 0.035) % 1.0);
+      // Tilt gaze slightly upward toward ceiling MEPF & clash labels
+      lookTarget.z += 0.75;
+      this.cameraManager.camera.position.lerp(pos, 0.12);
+      this.cameraManager.controls.target.lerp(lookTarget, 0.12);
+      this.cameraManager.camera.lookAt(this.cameraManager.controls.target);
+    } else {
+      this.cameraManager.update();
+    }
+
     this.clashManager.update(elapsedTime);
-
-    // Update selection box
     this.interaction.update();
-
-    // Render Scene
     this.renderer.render(this.scene, this.cameraManager.camera);
   }
 
-  // --- Public Control APIs ---
+  setAutoWalkthrough(enabled) {
+    this.isAutoWalkthrough = enabled;
+    this.building.setWalkthroughLabelsVisible(enabled);
+    if (enabled) {
+      this.walkProgress = 0;
+      this.cameraManager.isTransitioning = false;
+      this.cameraManager.camera.fov = 60;
+      this.cameraManager.camera.updateProjectionMatrix();
+    } else {
+      this.cameraManager.camera.fov = 34;
+      this.cameraManager.camera.updateProjectionMatrix();
+      this.cameraManager.setView('iso');
+    }
+  }
 
   setStorey(storeyId, displayMode = null) {
+    if (this.isAutoWalkthrough) this.setAutoWalkthrough(false);
     this.building.setStoreyFilter(storeyId, displayMode);
     this.clashManager.filterByStorey(storeyId);
-
     if (storeyId !== 'all') {
       const idx = parseInt(storeyId, 10);
       const cfg = BIM_CONFIG.storeys.find((s) => s.id === idx);
-      const targetZ = cfg ? cfg.elevation + cfg.height / 2 : 28.0;
-      this.cameraManager.focusStorey(targetZ);
+      this.cameraManager.focusStorey(cfg ? cfg.elevation + cfg.height / 2 : 12.0);
     } else {
       this.cameraManager.setView('iso');
     }
   }
 
-  setStoreyDisplayMode(displayMode) {
-    this.building.setStoreyDisplayMode(displayMode);
-  }
+  setStoreyDisplayMode(displayMode) { this.building.setStoreyDisplayMode(displayMode); }
 
   setLayer(layerId, isVisible) {
-    this.building.setLayerVisibility(layerId, isVisible);
+    if (layerId === 'site') {
+      this.lighting.setSiteVisibility(isVisible);
+    } else {
+      this.building.setLayerVisibility(layerId, isVisible);
+    }
   }
 
-  setExplode(isExploded) {
-    this.targetExplode = isExploded ? 2.2 : 0.0;
-  }
-
-  setGhostMode(enableGhost) {
-    this.building.setGhostMode(enableGhost);
-  }
-
+  setExplode(isExploded) { this.targetExplode = isExploded ? 2.2 : 0.0; }
+  setGhostMode(enableGhost) { this.building.setGhostMode(enableGhost); }
   setViewPreset(presetName) {
+    if (this.isAutoWalkthrough) this.setAutoWalkthrough(false);
     this.cameraManager.setView(presetName);
   }
 
   focusClash(clashId) {
+    if (this.isAutoWalkthrough) this.setAutoWalkthrough(false);
     const clash = this.clashManager.selectClash(clashId);
     if (clash) {
-      const target = new THREE.Vector3(clash.location[0], clash.location[1], clash.location[2]);
-      this.cameraManager.focusOn(target, 18);
+      this.cameraManager.focusOn(new THREE.Vector3(...clash.location), 14);
     }
     return clash;
   }
@@ -164,19 +168,10 @@ export class BimViewerEngine {
     this.renderMode = mode;
     this.lighting.setRenderMode(mode);
     this.building.setRenderMode(mode);
-
-    if (mode === 'technical') {
-      // Technical CAD mode: Deep engineering blueprint slate background, sharp contrast
-      this.scene.background = new THREE.Color(0x0A111C);
-      this.renderer.toneMappingExposure = 1.05;
-    } else {
-      // Render Realistic mode: Photorealistic architectural daylight rendering
-      this.scene.background = new THREE.Color(0x0C1522);
-      this.renderer.toneMappingExposure = 1.15;
-    }
+    this.scene.background = new THREE.Color(mode === 'technical' ? 0x0A111C : 0x0C1522);
+    this.renderer.toneMappingExposure = mode === 'technical' ? 1.05 : 1.15;
   }
 
-  // Navigation shortcuts
   rotateLeft() { this.cameraManager.rotateLeft(); }
   rotateRight() { this.cameraManager.rotateRight(); }
   tiltUp() { this.cameraManager.tiltUp(); }
@@ -184,19 +179,9 @@ export class BimViewerEngine {
   zoomIn() { this.cameraManager.zoomIn(); }
   zoomOut() { this.cameraManager.zoomOut(); }
 
-  // Event handlers
-  setOnElementSelect(callback) {
-    this.interaction.onElementSelected = callback;
-  }
-
-  setOnClashSelect(callback) {
-    this.interaction.onClashSelected = callback;
-    this.clashManager.onClashSelectedCallback = callback;
-  }
-
-  setOnDeselect(callback) {
-    this.interaction.onDeselected = callback;
-  }
+  setOnElementSelect(cb) { this.interaction.onElementSelected = cb; }
+  setOnClashSelect(cb) { this.interaction.onClashSelected = cb; this.clashManager.onClashSelectedCallback = cb; }
+  setOnDeselect(cb) { this.interaction.onDeselected = cb; }
 
   destroy() {
     this.isRunning = false;

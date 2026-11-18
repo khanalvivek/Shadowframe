@@ -8,9 +8,12 @@ export class BuildingBuilder {
     this.elements = [];
     this.elementsById = new Map();
     this.storeyGroups = [];
+    this.labelGroup = new THREE.Group();
+    this.labelGroup.visible = false; // Shown during Interior Walkthrough
+    this.root.add(this.labelGroup);
 
     this.currentStorey = 'all';
-    this.storeyDisplayMode = 'ghost'; // 'ghost' | 'solo'
+    this.storeyDisplayMode = 'ghost';
     this.layerVisibility = {};
     BIM_CONFIG.layers.forEach((l) => { this.layerVisibility[l.id] = true; });
 
@@ -19,12 +22,11 @@ export class BuildingBuilder {
     this.renderMode = 'realistic';
 
     this.build();
+    this.buildWalkthroughLabels();
   }
 
   build() {
     const storeysConfig = BIM_CONFIG.storeys.filter((s) => s.id !== 'all');
-
-    // Initialize 15 storey groups (0 to 14)
     for (let s = 0; s < storeysConfig.length; s++) {
       const sGroup = new THREE.Group();
       sGroup.userData = { storey: s };
@@ -32,910 +34,666 @@ export class BuildingBuilder {
       this.root.add(sGroup);
     }
 
-    // Material shortcuts
     const concreteMat = this.mats.get('str_concrete');
-    const precastMat = this.mats.get('str_precast');
     const stoneMat = this.mats.get('fac_stone');
-    const rusticatedMat = this.mats.get('fac_rusticated');
     const brickMat = this.mats.get('fac_brick');
     const glassMat = this.mats.get('arch_glass');
     const mullionMat = this.mats.get('arch_mullion');
-    const balustradeMat = this.mats.get('arch_balustrade');
     const timberMat = this.mats.get('arch_timber');
     const ductMat = this.mats.get('hvac_duct');
-    const chwSupplyMat = this.mats.get('pipe_chw_supply');
-    const chwReturnMat = this.mats.get('pipe_chw_return');
+    const coldWaterMat = this.mats.get('pipe_chw_supply');
+    const hotWaterMat = new THREE.MeshStandardMaterial({ color: 0xF97316, roughness: 0.3, metalness: 0.35 });
+    const drainMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.2 });
     const fireMat = this.mats.get('fire_sprinkler');
     const trayMat = this.mats.get('elec_tray');
     const powerCableMat = this.mats.get('elec_cables_power');
     const dataCableMat = this.mats.get('elec_cables_data');
     const plantMat = this.mats.get('plant_equipment');
     const bronzeMat = this.mats.get('arch_bronze');
+    const ledMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, emissive: 0xE0F2FE, emissiveIntensity: 0.9 });
+    const screenMat = new THREE.MeshStandardMaterial({ color: 0x0EA5E9, emissive: 0x0284C7, emissiveIntensity: 0.5 });
+    const fixtureMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.2, metalness: 0.1 });
 
-    // 5 Coordinated Campus Blocks Configuration
-    const BLOCKS = [
-      {
-        id: 'block_a',
-        code: 'BLK-A',
-        name: 'Block A (Central Headquarters Tower)',
-        getBounds: (s) => (s >= 12 ? [72, 52, 108, 88] : [66, 46, 114, 94]),
-        gridX: (s) => (s >= 12 ? [72, 84, 96, 108] : [66, 78, 90, 102, 114]),
-        gridY: (s) => (s >= 12 ? [52, 64, 76, 88] : [46, 58, 70, 82, 94]),
-        core: [84, 64, 96, 76],
-        corridorY: 70
-      },
-      {
-        id: 'block_b',
-        code: 'BLK-B',
-        name: 'Block B (North Technology Tower)',
-        getBounds: () => [66, 102, 114, 142],
-        gridX: () => [66, 78, 90, 102, 114],
-        gridY: () => [102, 114, 126, 142],
-        core: [84, 116, 96, 128],
-        corridorY: 122
-      },
-      {
-        id: 'block_c',
-        code: 'BLK-C',
-        name: 'Block C (South Financial Center)',
-        getBounds: () => [66, -2, 114, 38],
-        gridX: () => [66, 78, 90, 102, 114],
-        gridY: () => [-2, 10, 22, 38],
-        core: [84, 12, 96, 24],
-        corridorY: 18
-      },
-      {
-        id: 'block_d',
-        code: 'BLK-D',
-        name: 'Block D (East Life-Sciences Pavilion)',
-        getBounds: (s) => (s >= 10 ? [126, 34, 174, 106] : [126, 22, 174, 118]),
-        gridX: () => [126, 138, 150, 162, 174],
-        gridY: (s) => (s >= 10 ? [34, 46, 58, 70, 82, 94, 106] : [22, 34, 46, 58, 70, 82, 94, 106, 118]),
-        core: [144, 64, 156, 76],
-        corridorY: 70
-      },
-      {
-        id: 'block_e',
-        code: 'BLK-E',
-        name: 'Block E (West Executive Galleria)',
-        getBounds: (s) => (s >= 10 ? [6, 34, 54, 106] : [6, 22, 54, 118]),
-        gridX: () => [6, 18, 30, 42, 54],
-        gridY: (s) => (s >= 10 ? [34, 46, 58, 70, 82, 94, 106] : [22, 34, 46, 58, 70, 82, 94, 106, 118]),
-        core: [24, 64, 36, 76],
-        corridorY: 70
-      }
-    ];
+    // Single Unified Building Footprint: X [54..126] (72m), Y [42..98] (56m)
+    const [bx0, by0, bx1, by1] = [54, 42, 126, 98];
+    const gridX = [54, 63, 72, 81, 90, 99, 108, 117, 126];
+    const gridY = [42, 50, 58, 66, 74, 82, 90, 98];
 
-    // --- 1. Foundation Ground Slab for All 5 Blocks & Connecting Concourse ---
-    BLOCKS.forEach((blk) => {
-      const [bx0, by0, bx1, by1] = blk.getBounds(0);
-      this.createBox({
-        layer: 'str',
-        name: `${blk.name} RC Foundation Mat Slab`,
-        spec: 'Reinforced Concrete Raft Foundation 600 mm (C45/55)',
-        storey: 0,
-        material: concreteMat,
-        bounds: [bx0 - 0.5, by0 - 0.5, -0.6, bx1 + 0.5, by1 + 0.5, 0.0]
-      });
-    });
-
-    // Central Ground Concourse Mat Slab Connection (Spine)
+    // 1. Foundation Mat Slab
     this.createBox({
       layer: 'str',
-      name: 'Grand Central Galleria Ground Concourse Mat Slab',
-      spec: 'Reinforced Concrete Slab 500 mm (C40/50)',
+      name: 'Unified Building RC Foundation Mat Slab',
+      spec: 'Reinforced Concrete Raft Foundation 650 mm (C45/55)',
       storey: 0,
       material: concreteMat,
-      bounds: [53.5, 37.5, -0.5, 126.5, 102.5, 0.0]
+      bounds: [bx0 - 0.6, by0 - 0.6, -0.65, bx1 + 0.6, by1 + 0.6, 0.0]
     });
 
-    // --- 2. Storey-by-Storey Construction (15 Storeys, 0 to 14) ---
+    // 2. Storeys 0 to 5
     for (let s = 0; s < storeysConfig.length; s++) {
       const cfg = storeysConfig[s];
       const z0 = cfg.elevation;
       const z1 = z0 + cfg.height;
-      const beamZ = z1 - 0.7;
-      const isPodium = s <= 1;
-      const isRoof = s === 14;
+      const beamZ = z1 - 0.65;
+      const isRoof = s === 5;
 
-      // -------------------------------------------------------------
-      // A. Floor Slabs for Active Blocks
-      // -------------------------------------------------------------
+      // Floor Slab
       if (s > 0) {
-        BLOCKS.forEach((blk) => {
-          const [bx0, by0, bx1, by1] = blk.getBounds(s);
-          this.createBox({
-            layer: 'str',
-            name: `${blk.code} Level ${s} RC Post-Tensioned Floor Slab`,
-            spec: 'Post-Tensioned RC Slab 260 mm (C35/45)',
-            storey: s,
-            material: concreteMat,
-            bounds: [bx0 - 0.3, by0 - 0.3, z0 - 0.26, bx1 + 0.3, by1 + 0.3, z0]
-          });
-        });
-
-        // Concourse Floor Slab on Level 1
-        if (s === 1) {
-          this.createBox({
-            layer: 'str',
-            name: 'Grand Concourse Level 1 Galleria Floor Slab',
-            spec: 'Post-Tensioned RC Slab 280 mm (C35/45)',
-            storey: 1,
-            material: concreteMat,
-            bounds: [54.0, 46.0, z0 - 0.28, 126.0, 94.0, z0]
-          });
-        }
-
-        // Skybridges on Level 6 (Elevation +23.8m) and Level 10 (+39.0m)
-        if (s === 6 || s === 10) {
-          // Skybridge West (Block E to Block A)
-          this.createBox({
-            layer: 'str',
-            name: `Skybridge West Span Level ${s} Structural Deck`,
-            spec: 'Steel-Concrete Composite Skybridge Deck 220 mm',
-            storey: s,
-            material: concreteMat,
-            bounds: [54.0, 65.0, z0 - 0.25, 66.0, 75.0, z0]
-          });
-          // Skybridge East (Block A to Block D)
-          this.createBox({
-            layer: 'str',
-            name: `Skybridge East Span Level ${s} Structural Deck`,
-            spec: 'Steel-Concrete Composite Skybridge Deck 220 mm',
-            storey: s,
-            material: concreteMat,
-            bounds: [114.0, 65.0, z0 - 0.25, 126.0, 75.0, z0]
-          });
-
-          // Skybridge Glazed Walls & Mullions
-          [
-            [54.0, 65.0, 66.0, 65.2],
-            [54.0, 74.8, 66.0, 75.0],
-            [114.0, 65.0, 126.0, 65.2],
-            [114.0, 74.8, 126.0, 75.0]
-          ].forEach(([sx0, sy0, sx1, sy1]) => {
-            this.createBox({
-              layer: 'arch',
-              name: `Skybridge Glazed Curtain Wall Band Level ${s}`,
-              spec: 'High-Span Structural Silicone Glazed Skybridge Enclosure',
-              storey: s,
-              material: glassMat,
-              bounds: [sx0, sy0, z0, sx1, sy1, z1 - 0.3]
-            });
-            this.createBox({
-              layer: 'arch',
-              name: `Skybridge Structural Steel Head Frame Level ${s}`,
-              spec: 'Structural Steel Hollow Section 200 x 200 mm',
-              storey: s,
-              material: mullionMat,
-              bounds: [sx0, sy0, z1 - 0.3, sx1, sy1, z1]
-            });
-          });
-        }
-
-        // Skybridges on Level 7 (North & South Spine at +27.6m)
-        if (s === 7) {
-          // North Link (Block A to Block B)
-          this.createBox({
-            layer: 'str',
-            name: 'Skybridge North Span Level 7 Structural Deck',
-            spec: 'Composite Steel Skybridge Span 220 mm',
-            storey: 7,
-            material: concreteMat,
-            bounds: [84.0, 94.0, z0 - 0.25, 96.0, 102.0, z0]
-          });
-          // South Link (Block A to Block C)
-          this.createBox({
-            layer: 'str',
-            name: 'Skybridge South Span Level 7 Structural Deck',
-            spec: 'Composite Steel Skybridge Span 220 mm',
-            storey: 7,
-            material: concreteMat,
-            bounds: [84.0, 38.0, z0 - 0.25, 96.0, 46.0, z0]
-          });
-        }
-      }
-
-      // -------------------------------------------------------------
-      // B. Structural Columns & Girders for All 5 Blocks
-      // -------------------------------------------------------------
-      if (!isRoof) {
-        BLOCKS.forEach((blk) => {
-          const gx = blk.gridX(s);
-          const gy = blk.gridY(s);
-
-          // Grid Columns
-          for (let i = 0; i < gx.length; i++) {
-            for (let j = 0; j < gy.length; j++) {
-              const cx = gx[i];
-              const cy = gy[j];
-
-              if (s === 0) {
-                // Monumental Concourse Columns (Diameter 800mm)
-                this.createCylinder({
-                  layer: 'str',
-                  name: `${blk.code} Monumental Concourse Column`,
-                  spec: 'High-Strength Concrete Column 800 mm dia (C60/75)',
-                  storey: 0,
-                  material: precastMat,
-                  x: cx,
-                  y: cy,
-                  z0: 0.0,
-                  z1: z1 - 0.28,
-                  radius: 0.40
-                });
-              } else {
-                // High-Rise 750x750mm RC Columns
-                this.createBox({
-                  layer: 'str',
-                  name: `${blk.code} Reinforced Concrete Column`,
-                  spec: 'High-Strength RC Column 750 x 750 mm (C50/60)',
-                  storey: s,
-                  material: concreteMat,
-                  bounds: [cx - 0.38, cy - 0.38, z0, cx + 0.38, cy + 0.38, z1 - 0.26]
-                });
-              }
-            }
-          }
-
-          // Primary Transfer Girders along X
-          for (let j = 0; j < gy.length; j++) {
-            const cy = gy[j];
-            for (let i = 0; i < gx.length - 1; i++) {
-              this.createBox({
-                layer: 'str',
-                name: `${blk.code} Primary Structural Girder (X)`,
-                spec: 'Post-Tensioned Concrete Girder 450 x 700 mm',
-                storey: s,
-                material: concreteMat,
-                bounds: [gx[i], cy - 0.22, beamZ, gx[i + 1], cy + 0.22, z1]
-              });
-            }
-          }
-
-          // Primary Transfer Girders along Y
-          for (let i = 0; i < gx.length; i++) {
-            const cx = gx[i];
-            for (let j = 0; j < gy.length - 1; j++) {
-              this.createBox({
-                layer: 'str',
-                name: `${blk.code} Primary Structural Girder (Y)`,
-                spec: 'Post-Tensioned Concrete Girder 450 x 700 mm',
-                storey: s,
-                material: concreteMat,
-                bounds: [cx - 0.22, gy[j], beamZ, cx + 0.22, gy[j + 1], z1]
-              });
-            }
-          }
-
-          // Dual Concrete Shear Core Shaft (Elevators & Egress)
-          const [cx0, cy0, cx1, cy1] = blk.core;
-          this.createBox({
-            layer: 'str',
-            name: `${blk.code} Central Core Shear Wall Enclosure`,
-            spec: 'Reinforced Concrete Core Wall 300 mm (C50/60)',
-            storey: s,
-            material: concreteMat,
-            bounds: [cx0, cy0, z0, cx1, cy1, z1]
-          });
+        this.createBox({
+          layer: 'str',
+          name: `Level ${s} Post-Tensioned Concrete Floor Slab`,
+          spec: 'Post-Tensioned RC Slab 260 mm (C40/50)',
+          storey: s,
+          material: concreteMat,
+          bounds: [bx0 - 0.3, by0 - 0.3, z0 - 0.26, bx1 + 0.3, by1 + 0.3, z0]
         });
       }
 
-      // -------------------------------------------------------------
-      // C. Facade & Architectural Enclosure for All 5 Blocks
-      // -------------------------------------------------------------
       if (!isRoof) {
-        BLOCKS.forEach((blk) => {
-          const [bx0, by0, bx1, by1] = blk.getBounds(s);
-
-          // Facade Wall Material (Rusticated on podium, terracotta brick on upper floors)
-          const facadeMat = isPodium ? rusticatedMat : brickMat;
-
-          // 4 Perimeter Facade Elevations: South, North, West, East
-          const facades = [
-            { name: 'South', bounds: [bx0, by0 - 0.25, bx1, by0 + 0.15] },
-            { name: 'North', bounds: [bx0, by1 - 0.15, bx1, by1 + 0.25] },
-            { name: 'West',  bounds: [bx0 - 0.25, by0, bx0 + 0.15, by1] },
-            { name: 'East',  bounds: [bx1 - 0.15, by0, bx1 + 0.25, by1] }
-          ];
-
-          facades.forEach((f) => {
-            const [fx0, fy0, fx1, fy1] = f.bounds;
-
-            if (isPodium) {
-              // Podium Rusticated Stone Piers & Monumental Glazing
-              this.createBox({
-                layer: 'fac',
-                name: `${blk.code} Rusticated Stone Podium Wall (${f.name})`,
-                spec: 'Carved Rusticated Limestone Panels 300 mm',
-                storey: s,
-                material: facadeMat,
-                bounds: [fx0, fy0, z0, fx1, fy1, z0 + 1.2]
-              });
-              this.createBox({
-                layer: 'arch',
-                name: `${blk.code} Double-Height Ground Glazing (${f.name})`,
-                spec: 'Structural Silicone Low-E Acoustic Double Glazing',
-                storey: s,
-                material: glassMat,
-                bounds: [fx0, fy0, z0 + 1.2, fx1, fy1, z1 - 0.4]
-              });
-              this.createBox({
-                layer: 'fac',
-                name: `${blk.code} Limestone Podium Belt Course (${f.name})`,
-                spec: 'Dressed Limestone Belt Course 400 mm',
-                storey: s,
-                material: stoneMat,
-                bounds: [fx0, fy0, z1 - 0.4, fx1, fy1, z1]
-              });
-            } else {
-              // Upper Floor Spandrel Panels & Windows
-              this.createBox({
-                layer: 'fac',
-                name: `${blk.code} Flemish Brick Spandrel (${f.name})`,
-                spec: 'Flemish-Bond Cavity Wall Brick Spandrel 280 mm',
-                storey: s,
-                material: brickMat,
-                bounds: [fx0, fy0, z0, fx1, fy1, z0 + 1.1]
-              });
-              this.createBox({
-                layer: 'arch',
-                name: `${blk.code} Architectural Ribbon Glazing (${f.name})`,
-                spec: 'Triple-Glazed Argon Insulated Curtain Wall Units',
-                storey: s,
-                material: glassMat,
-                bounds: [fx0, fy0, z0 + 1.1, fx1, fy1, z1 - 0.5]
-              });
-              this.createBox({
-                layer: 'fac',
-                name: `${blk.code} Limestone Header Stringcourse (${f.name})`,
-                spec: 'Honed Limestone Lintel Cornice 500 mm',
-                storey: s,
-                material: stoneMat,
-                bounds: [fx0, fy0, z1 - 0.5, fx1, fy1, z1]
-              });
-            }
+        // Structural Columns & Beams
+        gridX.forEach((cx) => {
+          gridY.forEach((cy) => {
+            this.createBox({
+              layer: 'str',
+              name: `Level ${s} Structural RC Column`,
+              spec: 'Reinforced Concrete Column 650 x 650 mm (C45/55)',
+              storey: s,
+              material: concreteMat,
+              bounds: [cx - 0.32, cy - 0.32, z0, cx + 0.32, cy + 0.32, z1 - 0.26]
+            });
           });
         });
 
-        // Block A Monumental Colonnade Entrance Portico (South Face of Block A on Storey 0)
-        if (s === 0) {
-          // 4 Roman Doric Round Stone Columns
-          [76.0, 85.0, 95.0, 104.0].forEach((colX) => {
-            this.createCylinder({
-              layer: 'fac',
-              name: 'Block A Roman Doric Entrance Colonnade Column',
-              spec: 'Hand-Carved Monolithic Limestone Column 900 mm dia',
-              storey: 0,
-              material: stoneMat,
-              x: colX,
-              y: 43.5,
-              z0: 0.0,
-              z1: 4.8,
-              radius: 0.45
+        for (let j = 0; j < gridY.length; j++) {
+          for (let i = 0; i < gridX.length - 1; i++) {
+            this.createBox({
+              layer: 'str',
+              name: `Level ${s} Primary Transfer Girder (X)`,
+              spec: 'Post-Tensioned Concrete Girder 450 x 650 mm',
+              storey: s,
+              material: concreteMat,
+              bounds: [gridX[i], gridY[j] - 0.22, beamZ, gridX[i + 1], gridY[j] + 0.22, z1]
             });
-          });
+          }
+        }
+        for (let i = 0; i < gridX.length; i++) {
+          for (let j = 0; j < gridY.length - 1; j++) {
+            this.createBox({
+              layer: 'str',
+              name: `Level ${s} Primary Transfer Girder (Y)`,
+              spec: 'Post-Tensioned Concrete Girder 450 x 650 mm',
+              storey: s,
+              material: concreteMat,
+              bounds: [gridX[i] - 0.22, gridY[j], beamZ, gridX[i] + 0.22, gridY[j + 1], z1]
+            });
+          }
+        }
 
-          // Portico Classical Entablature & Pediment
+        // Central Elevator & Stair Core [86..94, 66..74]
+        this.createBox({
+          layer: 'str',
+          name: `Level ${s} Central Shear Core Walls`,
+          spec: 'RC Shear Core Wall 300 mm (REI 180)',
+          storey: s,
+          material: concreteMat,
+          bounds: [86, 66, z0, 94, 74, z1]
+        });
+
+        // Perimeter Envelope (Glazing + Masonry Spandrels)
+        const facades = [
+          { name: 'South', b: [bx0, by0 - 0.2, bx1, by0 + 0.15] },
+          { name: 'North', b: [bx0, by1 - 0.15, bx1, by1 + 0.2] },
+          { name: 'West', b: [bx0 - 0.2, by0, bx0 + 0.15, by1] },
+          { name: 'East', b: [bx1 - 0.15, by0, bx1 + 0.2, by1] }
+        ];
+        facades.forEach((f) => {
+          const [fx0, fy0, fx1, fy1] = f.b;
           this.createBox({
             layer: 'fac',
-            name: 'Block A Classical Doric Entablature Beam',
-            spec: 'Carved Limestone Classical Entablature 600 mm',
-            storey: 0,
-            material: stoneMat,
-            bounds: [72.0, 42.0, 4.8, 108.0, 46.0, 5.6]
-          });
-          this.createBox({
-            layer: 'fac',
-            name: 'Block A Triangular Pediment Tympanum',
-            spec: 'Classical Neoclassical Limestone Pediment Gable',
-            storey: 0,
-            material: stoneMat,
-            bounds: [76.0, 42.5, 5.6, 104.0, 45.5, 7.2]
+            name: `Level ${s} ${f.name} Spandrel Wall`,
+            spec: 'Insulated Masonry & Stone Spandrel 280 mm',
+            storey: s,
+            material: s === 0 ? stoneMat : brickMat,
+            bounds: [fx0, fy0, z0, fx1, fy1, z0 + 1.05]
           });
           this.createBox({
             layer: 'arch',
-            name: 'Grand Campus Headquarters Entrance Portal',
-            spec: 'Architectural Cast Bronze Revolving Door Assembly',
+            name: `Level ${s} ${f.name} Curtain Wall Glazing`,
+            spec: 'Double-Glazed Low-E Acoustic Curtain Wall',
+            storey: s,
+            material: glassMat,
+            bounds: [fx0, fy0, z0 + 1.05, fx1, fy1, z1 - 0.4]
+          });
+          this.createBox({
+            layer: 'fac',
+            name: `Level ${s} ${f.name} Limestone Cornice Band`,
+            spec: 'Dressed Limestone Lintel Band 400 mm',
+            storey: s,
+            material: stoneMat,
+            bounds: [fx0, fy0, z1 - 0.4, fx1, fy1, z1]
+          });
+        });
+
+        // Grand South Entrance Portal on Level 0
+        if (s === 0) {
+          this.createBox({
+            layer: 'arch',
+            name: 'Main Entrance Revolving Glass & Bronze Portal',
+            spec: 'Architectural Bronze Entrance Assembly',
             storey: 0,
             material: bronzeMat,
-            bounds: [85.0, 45.5, 0.0, 95.0, 46.5, 3.6]
+            bounds: [86, 41.4, 0, 94, 42.4, 3.8]
           });
         }
 
-        // Setback Executive Terraces (Storey 10 on Blocks D & E, Storey 12 on Block A)
-        if (s === 10) {
-          // 1. Structural Concrete Base Slabs underneath all 4 setback terraces (Blocks D & E)
-          [
-            [126.0, 22.0, 174.0, 34.0],
-            [126.0, 106.0, 174.0, 118.0],
-            [6.0, 22.0, 54.0, 34.0],
-            [6.0, 106.0, 54.0, 118.0]
-          ].forEach(([tx0, ty0, tx1, ty1]) => {
-            this.createBox({
-              layer: 'str',
-              name: 'Executive Sky-Terrace Structural Base Slab',
-              spec: 'Post-Tensioned RC Slab 280 mm (C35/45)',
-              storey: 10,
-              material: concreteMat,
-              bounds: [tx0 - 0.2, ty0 - 0.2, z0 - 0.26, tx1 + 0.2, ty1 + 0.2, z0]
-            });
+        // =========================================================================
+        // INTERIOR PARTITIONS, FURNITURE, ELECTRONICS & LIGHTING (Layer: 'furn')
+        // =========================================================================
+        // Wet Core (Bathrooms & Kitchen/Pantry) on East Side X [110..124], Y [64..76]
+        this.createBox({
+          layer: 'arch',
+          name: `Level ${s} Wet Core Partition Walls (Restrooms & Kitchen)`,
+          spec: 'Moisture-Resistant Acoustic Partition 150 mm',
+          storey: s,
+          material: stoneMat,
+          bounds: [110, 64, z0, 110.2, 76, z1 - 0.7]
+        });
+        this.createBox({
+          layer: 'arch',
+          name: `Level ${s} Kitchen / Washroom Divider Wall`,
+          spec: 'Acoustic Partition Wall 150 mm',
+          storey: s,
+          material: stoneMat,
+          bounds: [110, 70, z0, 125.5, 70.2, z1 - 0.7]
+        });
 
-            // Teak timber decking
+        // Kitchen / Pantry Countertop, Sink & Appliances (Y [64.5..69.5])
+        this.createBox({
+          layer: 'furn',
+          name: `Level ${s} Kitchen / Cafeteria Countertop & Cabinetry`,
+          spec: 'Quartz Countertop with Commercial Base Cabinets',
+          storey: s,
+          material: timberMat,
+          bounds: [111, 64.5, z0, 124, 65.4, z0 + 0.92]
+        });
+        this.createBox({
+          layer: 'furn',
+          name: `Level ${s} Commercial Refrigerator & Espresso Station`,
+          spec: 'Stainless Steel Double-Door Kitchen Appliance',
+          storey: s,
+          material: plantMat,
+          bounds: [122.5, 65.5, z0, 124.5, 67.2, z0 + 2.1]
+        });
+
+        // Bathroom Vanity Counter, Sinks & Toilets (Y [70.5..75.5])
+        this.createBox({
+          layer: 'furn',
+          name: `Level ${s} Washroom Vanity & Twin Basins`,
+          spec: 'Porcelain Washbasins with Sensor Faucets',
+          storey: s,
+          material: fixtureMat,
+          bounds: [111, 74.6, z0, 118, 75.4, z0 + 0.85]
+        });
+        [119.5, 121.5, 123.5].forEach((wx) => {
+          this.createBox({
+            layer: 'furn',
+            name: `Level ${s} Wall-Hung Sanitary WC Fixture`,
+            spec: 'Dual-Flush Ceramic Water Closet',
+            storey: s,
+            material: fixtureMat,
+            bounds: [wx - 0.25, 74.6, z0 + 0.15, wx + 0.25, 75.3, z0 + 0.55]
+          });
+        });
+
+        // Office Workstations, Ergonomic Chairs & Dual Monitors (North & South Bays)
+        const deskZonesY = [48, 56, 84, 92];
+        deskZonesY.forEach((dy) => {
+          for (let dx = 60; dx <= 104; dx += 8) {
+            // Desk
             this.createBox({
-              layer: 'arch',
-              name: 'Executive Sky-Terrace Teak Timber Decking',
-              spec: 'Sustainably Harvested Teak Duckboard Decking 50 mm',
-              storey: 10,
+              layer: 'furn',
+              name: `Level ${s} Engineering Workstation Desk`,
+              spec: 'Sit-Stand Timber & Steel Workstation 1800 x 800 mm',
+              storey: s,
               material: timberMat,
-              bounds: [tx0 + 0.1, ty0 + 0.1, z0, tx1 - 0.1, ty1 - 0.1, z0 + 0.08]
+              bounds: [dx - 0.9, dy - 0.4, z0 + 0.72, dx + 0.9, dy + 0.4, z0 + 0.76]
             });
-          });
+            // Dual Monitors (Electronics)
+            this.createBox({
+              layer: 'furn',
+              name: `Level ${s} Dual CAD Workstation Monitors`,
+              spec: '27-inch 4K IPS Engineering Displays',
+              storey: s,
+              material: screenMat,
+              bounds: [dx - 0.55, dy - 0.1, z0 + 0.85, dx + 0.55, dy - 0.04, z0 + 1.25]
+            });
+            // Ergonomic Chair
+            this.createBox({
+              layer: 'furn',
+              name: `Level ${s} Ergonomic Mesh Office Chair`,
+              spec: 'Task Chair with Lumbar Support',
+              storey: s,
+              material: mullionMat,
+              bounds: [dx - 0.28, dy + 0.55, z0, dx + 0.28, dy + 1.05, z0 + 0.95]
+            });
+          }
+        });
 
-          // 2. Continuous Glass Balustrades on all exposed drop-off edges
-          // Block D South Terrace [126, 22, 174, 34]
-          this.createBalustradeRun({ storey: 10, name: 'Block D South Terrace South Railing', x0: 126.0, y0: 22.0, x1: 174.0, y1: 22.0, z0 });
-          this.createBalustradeRun({ storey: 10, name: 'Block D South Terrace West Railing',  x0: 126.0, y0: 22.0, x1: 126.0, y1: 34.0, z0 });
-          this.createBalustradeRun({ storey: 10, name: 'Block D South Terrace East Railing',  x0: 174.0, y0: 22.0, x1: 174.0, y1: 34.0, z0 });
+        // Conference Room Table & Large Presentation Display (West Wing X [58..68], Y [66..74])
+        this.createBox({
+          layer: 'furn',
+          name: `Level ${s} Boardroom Conference Table`,
+          spec: '14-Seat Oak & Steel Conference Table',
+          storey: s,
+          material: timberMat,
+          bounds: [58, 68.8, z0 + 0.72, 68, 71.2, z0 + 0.78]
+        });
+        this.createBox({
+          layer: 'furn',
+          name: `Level ${s} 98-inch BIM Coordination Wall Display`,
+          spec: '4K Interactive Touch Display Screen',
+          storey: s,
+          material: screenMat,
+          bounds: [54.4, 68.5, z0 + 1.1, 54.55, 71.5, z0 + 2.6]
+        });
 
-          // Block D North Terrace [126, 106, 174, 118]
-          this.createBalustradeRun({ storey: 10, name: 'Block D North Terrace North Railing', x0: 126.0, y0: 118.0, x1: 174.0, y1: 118.0, z0 });
-          this.createBalustradeRun({ storey: 10, name: 'Block D North Terrace West Railing',  x0: 126.0, y0: 106.0, x1: 126.0, y1: 118.0, z0 });
-          this.createBalustradeRun({ storey: 10, name: 'Block D North Terrace East Railing',  x0: 174.0, y0: 106.0, x1: 174.0, y1: 118.0, z0 });
-
-          // Block E South Terrace [6, 22, 54, 34]
-          this.createBalustradeRun({ storey: 10, name: 'Block E South Terrace South Railing', x0: 6.0, y0: 22.0, x1: 54.0, y1: 22.0, z0 });
-          this.createBalustradeRun({ storey: 10, name: 'Block E South Terrace West Railing',  x0: 6.0, y0: 22.0, x1: 6.0, y1: 34.0, z0 });
-          this.createBalustradeRun({ storey: 10, name: 'Block E South Terrace East Railing',  x0: 54.0, y0: 22.0, x1: 54.0, y1: 34.0, z0 });
-
-          // Block E North Terrace [6, 106, 54, 118]
-          this.createBalustradeRun({ storey: 10, name: 'Block E North Terrace North Railing', x0: 6.0, y0: 118.0, x1: 54.0, y1: 118.0, z0 });
-          this.createBalustradeRun({ storey: 10, name: 'Block E North Terrace West Railing',  x0: 6.0, y0: 106.0, x1: 6.0, y1: 118.0, z0 });
-          this.createBalustradeRun({ storey: 10, name: 'Block E North Terrace East Railing',  x0: 54.0, y0: 106.0, x1: 54.0, y1: 118.0, z0 });
+        // Server Racks on Level 2 (Electronics)
+        if (s === 2) {
+          for (let rx = 76; rx <= 84; rx += 2) {
+            this.createBox({
+              layer: 'furn',
+              name: '42U High-Density BIM Server & Network Rack',
+              spec: '19-inch Enclosed Server Cabinet with UPS',
+              storey: 2,
+              material: mullionMat,
+              bounds: [rx - 0.4, 66.5, z0, rx + 0.4, 67.7, z0 + 2.1]
+            });
+          }
         }
 
-        if (s === 12) {
-          // Block A Penthouse Perimeter Wrap-Around Terrace (Elevation +46.6m)
-          // 1. Structural Concrete Base Slabs under the 4 terrace zones
-          const terrZones = [
-            [66.0, 46.0, 114.0, 52.0],  // South
-            [66.0, 88.0, 114.0, 94.0],  // North
-            [66.0, 52.0, 72.0, 88.0],   // West
-            [108.0, 52.0, 114.0, 88.0]  // East
-          ];
-
-          terrZones.forEach(([tx0, ty0, tx1, ty1]) => {
+        // Recessed Linear LED Ceiling Lighting Grid
+        for (let lx = 60; lx <= 120; lx += 10) {
+          [52, 68.2, 88].forEach((ly) => {
             this.createBox({
-              layer: 'str',
-              name: 'Block A Penthouse Terrace Structural Slab',
-              spec: 'Post-Tensioned RC Slab 260 mm (C35/45)',
-              storey: 12,
-              material: concreteMat,
-              bounds: [tx0 - 0.2, ty0 - 0.2, z0 - 0.26, tx1 + 0.2, ty1 + 0.2, z0]
-            });
-            this.createBox({
-              layer: 'arch',
-              name: 'Block A Executive Penthouse Teak Terrace',
-              spec: 'Teak Plank Rooftop Terrace System',
-              storey: 12,
-              material: timberMat,
-              bounds: [tx0 + 0.1, ty0 + 0.1, z0, tx1 - 0.1, ty1 - 0.1, z0 + 0.08]
+              layer: 'furn',
+              name: `Level ${s} Recessed Linear LED Luminaire`,
+              spec: '1200 x 300 mm Architectural LED Troffer (4000K)',
+              storey: s,
+              material: ledMat,
+              bounds: [lx - 0.6, ly - 0.15, z1 - 0.82, lx + 0.6, ly + 0.15, z1 - 0.76]
             });
           });
-
-          // 2. Continuous Glass Balustrades along outer perimeter of Block A
-          this.createBalustradeRun({ storey: 12, name: 'Block A Penthouse South Railing', x0: 66.0, y0: 46.0, x1: 114.0, y1: 46.0, z0 });
-          this.createBalustradeRun({ storey: 12, name: 'Block A Penthouse North Railing', x0: 66.0, y0: 94.0, x1: 114.0, y1: 94.0, z0 });
-          this.createBalustradeRun({ storey: 12, name: 'Block A Penthouse West Railing',  x0: 66.0, y0: 46.0, x1: 66.0, y1: 94.0, z0 });
-          this.createBalustradeRun({ storey: 12, name: 'Block A Penthouse East Railing',  x0: 114.0, y0: 46.0, x1: 114.0, y1: 94.0, z0 });
         }
-      }
 
-      // -------------------------------------------------------------
-      // D. Coordinated MEPF Engineering Services Across All Blocks
-      // -------------------------------------------------------------
-      if (!isRoof) {
-        BLOCKS.forEach((blk) => {
-          const [bx0, by0, bx1, by1] = blk.getBounds(s);
-          const py = blk.corridorY;
-          const ductZ = z1 - 0.55;
-          const pipeZ = z1 - 0.70;
-          const fireZ = z1 - 0.38;
-          const trayZ = z1 - 0.85;
+        // =========================================================================
+        // COMPLETE CONNECTED MEPF SYSTEMS (HVAC, AC, PIPES, FIRE, CABLE TRAYS)
+        // =========================================================================
+        const py = 70.0; // Central MEPF Spine
+        const ductZ = z1 - 0.72;
+        const pipeZ = z1 - 0.75;
+        const fireZ = z1 - 0.48;
+        const trayZ = z1 - 0.95;
 
-          // 1. Primary Supply Air Duct Main (1600 x 800 mm)
+        // 1. HVAC Main Supply Duct (1400x650mm) + North/South Branches + Ceiling AC Units
+        this.createBox({
+          layer: 'hvac',
+          name: `Level ${s} Primary Supply Air Duct (1400x650mm)`,
+          spec: 'Galvanized Sheet Steel Duct DW144 Class C',
+          storey: s,
+          material: ductMat,
+          bounds: [57, py - 0.7, ductZ - 0.65, 123, py + 0.7, ductZ]
+        });
+        [66, 82, 98, 114].forEach((bx) => {
+          // Transverse Branch Ducts
           this.createBox({
             layer: 'hvac',
-            name: `${blk.code} Primary Supply Air Main (1600x800mm)`,
-            spec: 'Galvanized Sheet Steel Duct DW144 Class C (Airflow 18,000 CFM)',
+            name: `Level ${s} Transverse Supply Branch Duct (600x350mm)`,
+            spec: 'Insulated Galvanized Branch Ductwork',
             storey: s,
             material: ductMat,
-            bounds: [bx0 + 3.0, py - 0.8, ductZ - 0.8, bx1 - 3.0, py + 0.8, ductZ]
+            bounds: [bx - 0.3, 46, ductZ - 0.45, bx + 0.3, 94, ductZ - 0.1]
           });
-
-          // 2. Chilled Water Primary Distribution Mains (DN250 Supply & Return)
-          this.createBox({
-            layer: 'pipe',
-            name: `${blk.code} Chilled Water Supply Main (DN250)`,
-            spec: 'Seamless Carbon Steel Pipe DN250 (10-inch) with Nitrile Insulation',
-            storey: s,
-            material: chwSupplyMat,
-            bounds: [bx0 + 3.0, py + 1.2, pipeZ - 0.25, bx1 - 3.0, py + 1.5, pipeZ]
-          });
-          this.createBox({
-            layer: 'pipe',
-            name: `${blk.code} Chilled Water Return Main (DN250)`,
-            spec: 'Seamless Carbon Steel Pipe DN250 (10-inch) with Nitrile Insulation',
-            storey: s,
-            material: chwReturnMat,
-            bounds: [bx0 + 3.0, py + 1.8, pipeZ - 0.25, bx1 - 3.0, py + 2.1, pipeZ]
-          });
-
-          // 3. Wet Fire Sprinkler Distribution Header (DN150)
-          this.createBox({
-            layer: 'fire',
-            name: `${blk.code} Fire Sprinkler Main Distribution Header`,
-            spec: 'UL/FM Certified Black Carbon Steel Schedule 40 DN150 (6-inch)',
-            storey: s,
-            material: fireMat,
-            bounds: [bx0 + 2.0, py - 1.8, fireZ - 0.15, bx1 - 2.0, py - 1.6, fireZ]
-          });
-
-          // 4. Heavy-Duty Electrical Cable Containment Tray (800 x 100 mm)
-          this.createBox({
-            layer: 'elec',
-            name: `${blk.code} Heavy-Duty Electrical Containment Tray`,
-            spec: 'Perforated Galvanized Steel Cable Tray 800 x 100 mm (BS EN 61537)',
-            storey: s,
-            material: trayMat,
-            bounds: [bx0 + 4.0, py - 2.8, trayZ - 0.10, bx1 - 4.0, py - 2.0, trayZ]
-          });
-
-          // High-Voltage & Data Cabling Runs inside tray
-          this.createBox({
-            layer: 'elec',
-            name: `${blk.code} 11kV Substation Power Feed Cables`,
-            spec: 'High-Voltage XLPE Insulated Armored Power Cables 3x240 mm²',
-            storey: s,
-            material: powerCableMat,
-            bounds: [bx0 + 4.0, py - 2.7, trayZ - 0.08, bx1 - 4.0, py - 2.5, trayZ - 0.02]
-          });
-          this.createBox({
-            layer: 'elec',
-            name: `${blk.code} Cat6A Low-Voltage Data Backbone Bundles`,
-            spec: 'High-Density Low-Voltage 10Gbps Structured Fiber Bundles',
-            storey: s,
-            material: dataCableMat,
-            bounds: [bx0 + 4.0, py - 2.4, trayZ - 0.08, bx1 - 4.0, py - 2.2, trayZ - 0.02]
+          // Ceiling-Mounted Cassette AC Indoor Units in North & South Zones
+          [50, 90].forEach((acy) => {
+            this.createBox({
+              layer: 'hvac',
+              name: `Level ${s} Ceiling Cassette AC Indoor Unit`,
+              spec: '4-Way Blow VRF Cassette Air Conditioner (14 kW)',
+              storey: s,
+              material: fixtureMat,
+              bounds: [bx - 0.6, acy - 0.6, ductZ - 0.55, bx + 0.6, acy + 0.6, ductZ - 0.25]
+            });
           });
         });
-      }
-    }
 
-    // --- 3. Level 14 Rooftop Mechanical Penthouse Plants & Heliport ---
-    const roofStorey = 14;
-    const roofZ = storeysConfig[14].elevation;
-
-    BLOCKS.forEach((blk, idx) => {
-      const [bx0, by0, bx1, by1] = blk.getBounds(14);
-      const mx = (bx0 + bx1) / 2;
-      const my = (by0 + by1) / 2;
-
-      // Packaged Central AHU Mechanical Plant Room
-      this.createBox({
-        layer: 'hvac',
-        name: `${blk.code} Packaged Rooftop AHU Plant Package`,
-        spec: 'Custom Dual-Fan Thermal-Break Air Handling Unit (32,000 CFM)',
-        storey: roofStorey,
-        material: plantMat,
-        bounds: [mx - 9.0, my - 5.0, roofZ + 0.2, mx + 9.0, my + 5.0, roofZ + 3.2]
-      });
-
-      // Weatherproof Louver Intake Screens
-      this.createBox({
-        layer: 'hvac',
-        name: `${blk.code} Acoustic Intake Weather Louver Screen`,
-        spec: 'Extruded Aluminum Aerodynamic Storm Louver with Bird Screen',
-        storey: roofStorey,
-        material: ductMat,
-        bounds: [mx - 8.5, my - 5.4, roofZ + 0.5, mx + 8.5, my - 5.0, roofZ + 3.0]
-      });
-
-      // Chiller Package with Axial Condenser Fan Cowls on Block A, B, and D
-      if (blk.id === 'block_a' || blk.id === 'block_b' || blk.id === 'block_d') {
+        // 2. Connected Cold Water, Hot Water, Chilled Water & Drainage Pipes
+        // Cold Water Main (DN100) running to Wet Core (Washrooms & Kitchen)
         this.createBox({
           layer: 'pipe',
-          name: `${blk.code} Magnetic-Bearing Water Chiller Plant`,
-          spec: 'High-Efficiency Dual-Circuit Centrifugal Chiller 850 kW (R1234ze)',
-          storey: roofStorey,
-          material: plantMat,
-          bounds: [mx - 10.0, my + 8.0, roofZ + 0.2, mx + 10.0, my + 14.0, roofZ + 2.8]
+          name: `Level ${s} Cold Water Supply Main Pipe (DN100)`,
+          spec: 'PPR/Copper Cold Water Supply Header DN100',
+          storey: s,
+          material: coldWaterMat,
+          bounds: [58, py + 1.1, pipeZ - 0.14, 123, py + 1.24, pipeZ]
         });
-
-        // 4 Axial Condenser Fan Cowls per plant
-        [-6.0, -2.0, 2.0, 6.0].forEach((fx) => {
+        // Cold Water Sub-branches directly feeding Kitchen Sink & Bathroom Fixtures
+        this.createBox({
+          layer: 'pipe',
+          name: `Level ${s} Cold Water Branch to Kitchen & Washrooms (DN50)`,
+          spec: 'Potable Cold Water Distribution Branch DN50',
+          storey: s,
+          material: coldWaterMat,
+          bounds: [113, 64.8, pipeZ - 0.1, 113.08, 75.0, pipeZ]
+        });
+        // Vertical Cold Water Drops to Kitchen Counter & Washroom Vanity
+        [64.8, 74.9].forEach((wy) => {
           this.createCylinder({
             layer: 'pipe',
-            name: `${blk.code} Axial Condenser Cooling Fan Cowl`,
-            spec: 'Low-Noise Aerodynamic Condenser Fan 1200 mm dia',
-            storey: roofStorey,
-            material: ductMat,
-            x: mx + fx,
-            y: my + 11.0,
-            z0: roofZ + 2.8,
-            z1: roofZ + 3.4,
-            radius: 0.60
+            name: `Level ${s} Cold Water Fixture Drop Pipe (DN32)`,
+            spec: 'Potable Cold Water Fixture Drop',
+            storey: s,
+            material: coldWaterMat,
+            x: 113.04,
+            y: wy,
+            z0: z0 + 0.85,
+            z1: pipeZ,
+            radius: 0.03
           });
         });
+
+        // Hot Water Supply Main (DN80) & Branch to Kitchen & Washrooms
+        this.createBox({
+          layer: 'pipe',
+          name: `Level ${s} Hot Water Supply Main Pipe (DN80)`,
+          spec: 'Insulated Hot Water Supply Header DN80 (65°C)',
+          storey: s,
+          material: hotWaterMat,
+          bounds: [58, py + 1.5, pipeZ - 0.12, 123, py + 1.62, pipeZ]
+        });
+        this.createBox({
+          layer: 'pipe',
+          name: `Level ${s} Hot Water Branch to Kitchen & Washrooms (DN40)`,
+          spec: 'Insulated Hot Water Branch DN40',
+          storey: s,
+          material: hotWaterMat,
+          bounds: [115, 64.8, pipeZ - 0.08, 115.07, 75.0, pipeZ]
+        });
+        [64.8, 74.9].forEach((wy) => {
+          this.createCylinder({
+            layer: 'pipe',
+            name: `Level ${s} Hot Water Fixture Drop Pipe (DN25)`,
+            spec: 'Insulated Hot Water Fixture Drop',
+            storey: s,
+            material: hotWaterMat,
+            x: 115.03,
+            y: wy,
+            z0: z0 + 0.85,
+            z1: pipeZ,
+            radius: 0.025
+          });
+        });
+
+        // Sanitary Soil & Waste Drainage Pipe (DN150)
+        this.createBox({
+          layer: 'pipe',
+          name: `Level ${s} Sanitary Drainage Collector Pipe (DN150)`,
+          spec: 'Acoustic uPVC Soil & Waste Pipe DN150',
+          storey: s,
+          material: drainMat,
+          bounds: [111, 64.8, pipeZ - 0.25, 123, 65.0, pipeZ - 0.1]
+        });
+
+        // 3. Firefighting Main Pipe (DN150) + Branch Ranges + Pendant Sprinklers
+        this.createBox({
+          layer: 'fire',
+          name: `Level ${s} Firefighting Main Distribution Pipe (DN150)`,
+          spec: 'UL/FM Schedule 40 Seamless Steel Fire Main DN150',
+          storey: s,
+          material: fireMat,
+          bounds: [56, py - 1.65, fireZ - 0.16, 124, py - 1.48, fireZ]
+        });
+        for (let sx = 60; sx <= 120; sx += 8) {
+          // Cross sprinkler range pipe
+          this.createBox({
+            layer: 'fire',
+            name: `Level ${s} Sprinkler Branch Range Pipe (DN50)`,
+            spec: 'Schedule 40 Black Steel Sprinkler Branch DN50',
+            storey: s,
+            material: fireMat,
+            bounds: [sx - 0.03, 45, fireZ - 0.08, sx + 0.03, 95, fireZ]
+          });
+          // Pendant Sprinkler Heads every 6m along branch
+          [48, 56, 68.4, 82, 92].forEach((sy) => {
+            this.createCylinder({
+              layer: 'fire',
+              name: `Level ${s} Automatic Pendant Sprinkler Head`,
+              spec: 'Quick-Response Glass Bulb Pendant Sprinkler (68°C, K115)',
+              storey: s,
+              material: bronzeMat,
+              x: sx,
+              y: sy,
+              z0: fireZ - 0.28,
+              z1: fireZ - 0.06,
+              radius: 0.045
+            });
+          });
+        }
+
+        // 4. Double-Tier Cable Trays & Multi-Core Wire Bundles (HV Power & LV Data)
+        this.createBox({
+          layer: 'elec',
+          name: `Level ${s} HV Power Perforated Cable Tray (600x100mm)`,
+          spec: 'Hot-Dip Galvanized Perforated Cable Tray 600 x 100 mm',
+          storey: s,
+          material: trayMat,
+          bounds: [57, py - 2.6, trayZ - 0.08, 123, py - 2.0, trayZ]
+        });
+        this.createBox({
+          layer: 'elec',
+          name: `Level ${s} LV Data & Fiber Cable Tray (600x100mm)`,
+          spec: 'Hot-Dip Galvanized Data Containment Tray 600 x 100 mm',
+          storey: s,
+          material: trayMat,
+          bounds: [57, py - 2.6, trayZ - 0.34, 123, py - 2.0, trayZ - 0.26]
+        });
+        // Wire Bundles inside Cable Trays
+        this.createBox({
+          layer: 'elec',
+          name: `Level ${s} XLPE Armored Power Wire Bundles`,
+          spec: 'Multi-Core 3x240mm² Armored Power Feeders',
+          storey: s,
+          material: powerCableMat,
+          bounds: [57, py - 2.5, trayZ - 0.02, 123, py - 2.1, trayZ + 0.05]
+        });
+        this.createBox({
+          layer: 'elec',
+          name: `Level ${s} Cat6A & Optical Fiber Wire Bundles`,
+          spec: 'Structured Cat6A & Single-Mode Fiber Bundles',
+          storey: s,
+          material: dataCableMat,
+          bounds: [57, py - 2.5, trayZ - 0.28, 123, py - 2.1, trayZ - 0.21]
+        });
       }
-
-      // Perimeter Parapet Wall & Stone Urns
-      this.createParapetEnclosure({
-        storey: roofStorey,
-        blkCode: blk.code,
-        bounds: [bx0, by0, bx1, by1],
-        z0: roofZ,
-        height: 1.3
-      });
-    });
-
-    // Block A Elevated Rooftop Emergency Heliport Deck
-    this.createBox({
-      layer: 'str',
-      name: 'Block A Rooftop Emergency Heliport Structural Deck',
-      spec: 'Elevated Post-Tensioned Heavy Concrete Heliport Pad (ICAO Annex 14)',
-      storey: roofStorey,
-      material: concreteMat,
-      bounds: [80.0, 60.0, roofZ + 1.5, 100.0, 80.0, roofZ + 1.8]
-    });
-    this.createBox({
-      layer: 'arch',
-      name: 'Heliport Safety Perimeter Fall Net & Marking Ring',
-      spec: 'Stainless Steel Perimeter Heliport Safety Mesh & High-Visibility Rim',
-      storey: roofStorey,
-      material: mullionMat,
-      bounds: [79.0, 59.0, roofZ + 1.8, 101.0, 81.0, roofZ + 2.6]
-    });
-    this.createBox({
-      layer: 'arch',
-      name: 'Campus Telecommunications & Broadcast Mast',
-      spec: 'Structural Steel Lattice Broadcast Mast 12 m (Eurocode 3)',
-      storey: roofStorey,
-      material: mullionMat,
-      bounds: [89.5, 69.5, roofZ + 1.8, 90.5, 70.5, roofZ + 12.0]
-    });
-  }
-
-  // --- Architectural Balustrade & Parapet Helpers ---
-  createBalustradeRun({ storey, name, x0, y0, x1, y1, z0, height = 1.25 }) {
-    const isX = Math.abs(x1 - x0) >= Math.abs(y1 - y0);
-    const minX = Math.min(x0, x1);
-    const maxX = Math.max(x0, x1);
-    const minY = Math.min(y0, y1);
-    const maxY = Math.max(y0, y1);
-
-    const mullionMat = this.mats.get('arch_mullion');
-    const balustradeMat = this.mats.get('arch_balustrade');
-
-    if (isX) {
-      const cy = (minY + maxY) / 2;
-      // 1. Sturdy extruded metal base shoe channel
-      this.createBox({
-        layer: 'arch',
-        name: `${name} (Base Shoe Channel)`,
-        spec: 'Heavy Extruded Aluminum Base Shoe Channel 140 x 100 mm',
-        storey: storey,
-        material: mullionMat,
-        bounds: [minX, cy - 0.07, z0, maxX, cy + 0.07, z0 + 0.10]
-      });
-
-      // 2. Toughened Laminated Structural Glass Panel
-      this.createBox({
-        layer: 'arch',
-        name: `${name} (Structural Glass Panel)`,
-        spec: '21.5 mm Laminated Toughened Fall-Protection Glass Panel',
-        storey: storey,
-        material: balustradeMat,
-        bounds: [minX, cy - 0.03, z0 + 0.10, maxX, cy + 0.03, z0 + height - 0.06]
-      });
-
-      // 3. Continuous Metal Top Handrail Cap
-      this.createBox({
-        layer: 'arch',
-        name: `${name} (Top Handrail Cap)`,
-        spec: 'Powder-Coated Architectural Metal Handrail Cap 120 x 60 mm',
-        storey: storey,
-        material: mullionMat,
-        bounds: [minX, cy - 0.06, z0 + height - 0.06, maxX, cy + 0.06, z0 + height]
-      });
-    } else {
-      const cx = (minX + maxX) / 2;
-      // 1. Sturdy extruded metal base shoe channel
-      this.createBox({
-        layer: 'arch',
-        name: `${name} (Base Shoe Channel)`,
-        spec: 'Heavy Extruded Aluminum Base Shoe Channel 140 x 100 mm',
-        storey: storey,
-        material: mullionMat,
-        bounds: [cx - 0.07, minY, z0, cx + 0.07, maxY, z0 + 0.10]
-      });
-
-      // 2. Toughened Laminated Structural Glass Panel
-      this.createBox({
-        layer: 'arch',
-        name: `${name} (Structural Glass Panel)`,
-        spec: '21.5 mm Laminated Toughened Fall-Protection Glass Panel',
-        storey: storey,
-        material: balustradeMat,
-        bounds: [cx - 0.03, minY, z0 + 0.10, cx + 0.03, maxY, z0 + height - 0.06]
-      });
-
-      // 3. Continuous Metal Top Handrail Cap
-      this.createBox({
-        layer: 'arch',
-        name: `${name} (Top Handrail Cap)`,
-        spec: 'Powder-Coated Architectural Metal Handrail Cap 120 x 60 mm',
-        storey: storey,
-        material: mullionMat,
-        bounds: [cx - 0.06, minY, z0 + height - 0.06, cx + 0.06, maxY, z0 + height]
-      });
     }
-  }
 
-  createParapetEnclosure({ storey, blkCode, bounds, z0, height = 1.3 }) {
-    const [bx0, by0, bx1, by1] = bounds;
-    const stoneMat = this.mats.get('fac_stone');
+    // 3. Level 5 Rooftop Plant: Water Tanks, Chillers, AHUs, Vertical Risers & Parapet
+    const roofZ = storeysConfig[5].elevation;
 
-    // 1. South Parapet Wall & Coping
-    this.createBox({
-      layer: 'fac',
-      name: `${blkCode} South Roof Parapet Wall`,
-      spec: 'Reinforced Concrete Parapet Wall 350 mm with Honed Limestone Finish',
-      storey: storey,
-      material: stoneMat,
-      bounds: [bx0 - 0.2, by0 - 0.35, z0, bx1 + 0.2, by0 + 0.05, z0 + height]
-    });
-    this.createBox({
-      layer: 'fac',
-      name: `${blkCode} South Parapet Limestone Coping`,
-      spec: 'Honed Limestone Coping Stone 450 x 100 mm with Drip Groove',
-      storey: storey,
-      material: stoneMat,
-      bounds: [bx0 - 0.25, by0 - 0.40, z0 + height, bx1 + 0.25, by0 + 0.10, z0 + height + 0.10]
+    // Rooftop Domestic Cold Water Tanks (Connected via Vertical Riser down to Bathrooms & Kitchen)
+    [112, 117].forEach((tx, i) => {
+      this.createCylinder({
+        layer: 'pipe',
+        name: `Rooftop Potable Cold Water Storage Tank #0${i + 1} (25,000L)`,
+        spec: 'Insulated 316L Stainless Steel Sectional Water Tank',
+        storey: 5,
+        material: coldWaterMat,
+        x: tx,
+        y: 67.5,
+        z0: roofZ + 0.2,
+        z1: roofZ + 3.2,
+        radius: 1.8
+      });
     });
 
-    // 2. North Parapet Wall & Coping
-    this.createBox({
-      layer: 'fac',
-      name: `${blkCode} North Roof Parapet Wall`,
-      spec: 'Reinforced Concrete Parapet Wall 350 mm with Honed Limestone Finish',
-      storey: storey,
-      material: stoneMat,
-      bounds: [bx0 - 0.2, by1 - 0.05, z0, bx1 + 0.2, by1 + 0.35, z0 + height]
+    // Vertical Cold & Hot Water Supply Risers connecting Roof Tanks & Solar Heater down to Levels 0-4
+    this.createCylinder({
+      layer: 'pipe',
+      name: 'Main Vertical Cold Water Riser (Tank to Bathrooms & Kitchen)',
+      spec: 'Insulated Stainless Steel Riser DN100',
+      storey: 5,
+      material: coldWaterMat,
+      x: 113.04,
+      y: 71.15,
+      z0: 0.5,
+      z1: roofZ + 0.5,
+      radius: 0.08
     });
-    this.createBox({
-      layer: 'fac',
-      name: `${blkCode} North Parapet Limestone Coping`,
-      spec: 'Honed Limestone Coping Stone 450 x 100 mm with Drip Groove',
-      storey: storey,
-      material: stoneMat,
-      bounds: [bx0 - 0.25, by1 - 0.10, z0 + height, bx1 + 0.25, by1 + 0.40, z0 + height + 0.10]
-    });
-
-    // 3. West Parapet Wall & Coping
-    this.createBox({
-      layer: 'fac',
-      name: `${blkCode} West Roof Parapet Wall`,
-      spec: 'Reinforced Concrete Parapet Wall 350 mm with Honed Limestone Finish',
-      storey: storey,
-      material: stoneMat,
-      bounds: [bx0 - 0.35, by0 + 0.05, z0, bx0 + 0.05, by1 - 0.05, z0 + height]
-    });
-    this.createBox({
-      layer: 'fac',
-      name: `${blkCode} West Parapet Limestone Coping`,
-      spec: 'Honed Limestone Coping Stone 450 x 100 mm with Drip Groove',
-      storey: storey,
-      material: stoneMat,
-      bounds: [bx0 - 0.40, by0 + 0.05, z0 + height, bx0 + 0.10, by1 - 0.05, z0 + height + 0.10]
+    this.createCylinder({
+      layer: 'pipe',
+      name: 'Main Vertical Hot Water Riser (Roof Boiler to Bathrooms & Kitchen)',
+      spec: 'Insulated Copper Hot Water Riser DN80',
+      storey: 5,
+      material: hotWaterMat,
+      x: 115.03,
+      y: 71.55,
+      z0: 0.5,
+      z1: roofZ + 0.5,
+      radius: 0.065
     });
 
-    // 4. East Parapet Wall & Coping
+    // Rooftop Solar / Heat-Pump Hot Water Plant
     this.createBox({
-      layer: 'fac',
-      name: `${blkCode} East Roof Parapet Wall`,
-      spec: 'Reinforced Concrete Parapet Wall 350 mm with Honed Limestone Finish',
-      storey: storey,
-      material: stoneMat,
-      bounds: [bx1 - 0.05, by0 + 0.05, z0, bx1 + 0.35, by1 - 0.05, z0 + height]
-    });
-    this.createBox({
-      layer: 'fac',
-      name: `${blkCode} East Parapet Limestone Coping`,
-      spec: 'Honed Limestone Coping Stone 450 x 100 mm with Drip Groove',
-      storey: storey,
-      material: stoneMat,
-      bounds: [bx1 - 0.10, by0 + 0.05, z0 + height, bx1 + 0.40, by1 - 0.05, z0 + height + 0.10]
+      layer: 'pipe',
+      name: 'Rooftop Central Hot Water Calorifier & Heat Pump Plant',
+      spec: 'High-Efficiency Commercial Hot Water Generator (65°C)',
+      storey: 5,
+      material: hotWaterMat,
+      bounds: [111, 72.5, roofZ + 0.2, 118, 76.5, roofZ + 2.2]
     });
 
-    // 5. Four Corner Piers & Carved Stone Urns
-    [
-      [bx0, by0],
-      [bx1, by0],
-      [bx0, by1],
-      [bx1, by1]
-    ].forEach(([px, py]) => {
+    // Rooftop Central AHU & Chiller Plant
+    this.createBox({
+      layer: 'hvac',
+      name: 'Rooftop Packaged Central AHU Plant (36,000 CFM)',
+      spec: 'Heat-Recovery Air Handling Unit with Variable Speed Drives',
+      storey: 5,
+      material: plantMat,
+      bounds: [64, 62, roofZ + 0.2, 82, 78, roofZ + 3.0]
+    });
+    this.createBox({
+      layer: 'pipe',
+      name: 'Rooftop Air-Cooled Magnetic-Bearing Water Chiller',
+      spec: '850 kW High-Efficiency Chiller Plant',
+      storey: 5,
+      material: plantMat,
+      bounds: [86, 48, roofZ + 0.2, 104, 56, roofZ + 2.6]
+    });
+
+    // Rooftop Perimeter Parapet Wall
+    const pWalls = [
+      [bx0 - 0.2, by0 - 0.3, bx1 + 0.2, by0 + 0.1],
+      [bx0 - 0.2, by1 - 0.1, bx1 + 0.2, by1 + 0.3],
+      [bx0 - 0.3, by0, bx0 + 0.1, by1],
+      [bx1 - 0.1, by0, bx1 + 0.3, by1]
+    ];
+    pWalls.forEach((b) => {
       this.createBox({
         layer: 'fac',
-        name: `${blkCode} Roof Parapet Corner Pier`,
-        spec: 'Carved Limestone Pier 600 x 600 mm',
-        storey: storey,
+        name: 'Rooftop Limestone Parapet Wall',
+        spec: 'Dressed Limestone Parapet 1200 mm High',
+        storey: 5,
         material: stoneMat,
-        bounds: [px - 0.35, py - 0.35, z0, px + 0.35, py + 0.35, z0 + height + 0.20]
-      });
-      this.createCylinder({
-        layer: 'fac',
-        name: `${blkCode} Carved Stone Parapet Finial Urn`,
-        spec: 'Classical Hand-Carved Limestone Finial Urn 350 mm dia',
-        storey: storey,
-        material: stoneMat,
-        x: px,
-        y: py,
-        z0: z0 + height + 0.20,
-        z1: z0 + height + 0.85,
-        radius: 0.20
+        bounds: [b[0], b[1], roofZ, b[2], b[3], roofZ + 1.2]
       });
     });
   }
 
-  // --- Primitive Factory Helpers with Mesh Caching & Metadata ---
+  // =========================================================================
+  // 3D FLOATING LABELS FOR INTERIOR WALKTHROUGH (MEPF & CLASHES)
+  // =========================================================================
+  createTextSprite(text, bgColor = 'rgba(15, 23, 42, 0.9)', borderColor = '#38BDF8') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 110;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = bgColor;
+    ctx.beginPath();
+    ctx.roundRect(8, 8, 496, 94, 16);
+    ctx.fill();
+
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = borderColor;
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 26px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 256, 56);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(3.2, 0.7, 1);
+    return sprite;
+  }
+
+  buildWalkthroughLabels() {
+    const items = [
+      // Level 0 Lobby & Cafeteria Labels
+      { text: 'SUPPLY AIR DUCT (1400x650mm)', pos: [68, 70, 4.35], border: '#06B6D4' },
+      { text: 'CLASH-03: FIRE MAIN vs LED LIGHT', pos: [74, 68.2, 4.65], bg: 'rgba(153, 27, 27, 0.95)', border: '#EF4444' },
+      { text: 'FIREFIGHTING PIPE (DN150)', pos: [80, 68.4, 4.55], border: '#EF4444' },
+      { text: 'PENDANT SPRINKLER HEAD', pos: [84, 68.4, 4.0], border: '#FBBF24' },
+      { text: 'CABLE TRAY & WIRE BUNDLES', pos: [92, 67.7, 4.15], border: '#F59E0B' },
+      { text: 'COLD WATER PIPE (DN100)', pos: [104, 71.15, 4.35], border: '#3B82F6' },
+      { text: 'HOT WATER PIPE (DN80)', pos: [108, 71.55, 4.35], border: '#F97316' },
+      { text: 'CONNECTED TO KITCHEN & WASHROOMS', pos: [114, 69.5, 3.4], border: '#10B981' },
+      // Level 1 Studio & Clash-01 Labels
+      { text: 'CLASH-01: SUPPLY DUCT vs RC BEAM', pos: [84, 70, 8.85], bg: 'rgba(153, 27, 27, 0.95)', border: '#EF4444' },
+      { text: 'CEILING CASSETTE AC UNIT', pos: [98, 90, 7.6], border: '#06B6D4' },
+      // Level 2 & Clash-02 Labels
+      { text: 'CLASH-02: HOT WATER vs CABLE TRAY', pos: [104, 72.5, 12.4], bg: 'rgba(153, 27, 27, 0.95)', border: '#EF4444' }
+    ];
+
+    items.forEach((it) => {
+      const sp = this.createTextSprite(it.text, it.bg, it.border);
+      sp.position.set(it.pos[0], it.pos[1], it.pos[2]);
+      this.labelGroup.add(sp);
+    });
+  }
+
+  setWalkthroughLabelsVisible(visible) {
+    this.labelGroup.visible = visible;
+  }
+
   createBox({ layer, name, spec, storey, material, bounds }) {
     const [x0, y0, z0, x1, y1, z1] = bounds;
-    const dx = Math.abs(x1 - x0);
-    const dy = Math.abs(y1 - y0);
-    const dz = Math.abs(z1 - z0);
-
-    const geo = new THREE.BoxGeometry(dx, dy, dz);
+    const geo = new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0));
     const mesh = new THREE.Mesh(geo, material);
-
-    mesh.position.set(
-      (x0 + x1) / 2,
-      (y0 + y1) / 2,
-      (z0 + z1) / 2
-    );
-
-    mesh.castShadow = layer !== 'arch_glass' && layer !== 'arch_balustrade';
+    mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    mesh.castShadow = layer !== 'arch';
     mesh.receiveShadow = true;
 
-    // Crisp Technical CAD Edge Contours
     const edgeGeo = new THREE.EdgesGeometry(geo, 24);
     const edgeLines = new THREE.LineSegments(edgeGeo, this.mats.getCadEdgeMaterial());
-    edgeLines.raycast = () => {}; // Never interfere with raycaster element selection
+    edgeLines.raycast = () => {};
     edgeLines.visible = (this.renderMode === 'technical');
     mesh.add(edgeLines);
 
     const id = `bim-elem-${this.elements.length}`;
-    const cadMaterial = this.mats.getCad(material);
-
     const component = {
-      id: id,
-      name: name,
-      spec: spec,
-      layer: layer,
-      storey: storey,
-      bounds: bounds,
-      mesh: mesh,
-      edges: edgeLines,
+      id, name, spec, layer, storey, bounds, mesh, edges: edgeLines,
       realisticMat: material,
-      cadMat: cadMaterial,
+      cadMat: this.mats.getCad(material),
       baseZ: mesh.position.z,
       metadata: getBimElementMetadata({ id: this.elements.length, name, layer })
     };
-
     mesh.userData = component;
     this.elements.push(component);
     this.elementsById.set(id, component);
-
     this.storeyGroups[storey].add(mesh);
     return component;
   }
@@ -944,13 +702,11 @@ export class BuildingBuilder {
     const h = Math.abs(z1 - z0);
     const geo = new THREE.CylinderGeometry(radius, radius, h, 16);
     geo.rotateX(Math.PI / 2);
-
     const mesh = new THREE.Mesh(geo, material);
     mesh.position.set(x, y, (z0 + z1) / 2);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
 
-    // Crisp Technical CAD Edge Contours (threshold 28 deg captures rim circles cleanly)
     const edgeGeo = new THREE.EdgesGeometry(geo, 28);
     const edgeLines = new THREE.LineSegments(edgeGeo, this.mats.getCadEdgeMaterial());
     edgeLines.raycast = () => {};
@@ -958,38 +714,25 @@ export class BuildingBuilder {
     mesh.add(edgeLines);
 
     const id = `bim-elem-${this.elements.length}`;
-    const bounds = [x - radius, y - radius, z0, x + radius, y + radius, z1];
-    const cadMaterial = this.mats.getCad(material);
-
     const component = {
-      id: id,
-      name: name,
-      spec: spec,
-      layer: layer,
-      storey: storey,
-      bounds: bounds,
-      mesh: mesh,
-      edges: edgeLines,
+      id, name, spec, layer, storey,
+      bounds: [x - radius, y - radius, z0, x + radius, y + radius, z1],
+      mesh, edges: edgeLines,
       realisticMat: material,
-      cadMat: cadMaterial,
+      cadMat: this.mats.getCad(material),
       baseZ: mesh.position.z,
       metadata: getBimElementMetadata({ id: this.elements.length, name, layer })
     };
-
     mesh.userData = component;
     this.elements.push(component);
     this.elementsById.set(id, component);
-
     this.storeyGroups[storey].add(mesh);
     return component;
   }
 
-  // --- Filtering & Manipulation API ---
   setStoreyFilter(storeyId, displayMode = null) {
     this.currentStorey = storeyId;
-    if (displayMode) {
-      this.storeyDisplayMode = displayMode;
-    }
+    if (displayMode) this.storeyDisplayMode = displayMode;
     this.refreshVisibilityAndMaterials();
   }
 
@@ -999,9 +742,6 @@ export class BuildingBuilder {
   }
 
   setLayerVisibility(layerId, isVisible) {
-    if (!this.layerVisibility) {
-      this.layerVisibility = {};
-    }
     this.layerVisibility[layerId] = isVisible;
     this.refreshVisibilityAndMaterials();
   }
@@ -1024,102 +764,48 @@ export class BuildingBuilder {
     const targetStorey = isAll ? null : parseInt(this.currentStorey, 10);
     const isSolo = !isAll && this.storeyDisplayMode === 'solo';
 
-    // Storey group visibility
     this.storeyGroups.forEach((group, idx) => {
-      if (isAll) {
-        group.visible = true;
-      } else if (isSolo) {
-        group.visible = idx === targetStorey;
-      } else {
-        group.visible = true; // All groups visible in ghost context mode
-      }
+      group.visible = isAll || !isSolo || idx === targetStorey;
     });
 
     this.elements.forEach((comp) => {
-      const isLayerOn = this.layerVisibility ? this.layerVisibility[comp.layer] !== false : true;
-
-      if (isAll) {
-        // --- 1. ALL STOREYS VIEW ---
+      const isLayerOn = this.layerVisibility[comp.layer] !== false;
+      if (isAll || comp.storey === targetStorey) {
         comp.mesh.visible = isLayerOn;
         const isXRay = this.ghostMode && (comp.layer === 'fac' || comp.layer === 'arch');
-        if (isXRay) {
-          comp.mesh.material = ghostMat;
-          comp.edges.visible = false;
-        } else {
-          comp.mesh.material = isCad ? comp.cadMat : comp.realisticMat;
-          comp.edges.visible = isCad;
-        }
-      } else if (comp.storey === targetStorey) {
-        // --- 2. ACTIVE ISOLATED STOREY ---
-        comp.mesh.visible = isLayerOn;
-        const isXRay = this.ghostMode && (comp.layer === 'fac' || comp.layer === 'arch');
-        if (isXRay) {
-          comp.mesh.material = ghostMat;
-          comp.edges.visible = false;
-        } else {
-          comp.mesh.material = isCad ? comp.cadMat : comp.realisticMat;
-          comp.edges.visible = isCad;
-        }
+        comp.mesh.material = isXRay ? ghostMat : (isCad ? comp.cadMat : comp.realisticMat);
+        comp.edges.visible = !isXRay && isCad;
+      } else if (isSolo) {
+        comp.mesh.visible = false;
+        comp.edges.visible = false;
       } else {
-        // --- 3. OTHER STOREYS (CONTEXT) ---
-        if (isSolo) {
-          comp.mesh.visible = false;
-          comp.edges.visible = false;
-        } else {
-          // Ghost Context Mode:
-          // Keep structural frame and architectural envelope as clean ghost blueprint
-          // Hide internal MEP of other storeys to eliminate noise
-          const isEnvelopeOrStructure = comp.layer === 'fac' || comp.layer === 'arch' || comp.layer === 'str';
-          if (isEnvelopeOrStructure && isLayerOn) {
-            comp.mesh.visible = true;
-            comp.mesh.material = storeyGhostMat;
-            comp.edges.visible = false;
-          } else {
-            comp.mesh.visible = false;
-            comp.edges.visible = false;
-          }
-        }
+        const isShell = comp.layer === 'fac' || comp.layer === 'arch' || comp.layer === 'str';
+        comp.mesh.visible = isShell && isLayerOn;
+        comp.mesh.material = storeyGhostMat;
+        comp.edges.visible = false;
       }
     });
   }
 
   setExplodeOffset(offset) {
     this.explodeDistance = offset;
-    this.storeyGroups.forEach((group, idx) => {
-      group.position.z = idx * offset;
-    });
-  }
-
-  getStoreyElementCount(storeyIdx) {
-    if (storeyIdx === 'all') {
-      return this.elements.length;
-    }
-    const idx = parseInt(storeyIdx, 10);
-    return this.elements.filter((e) => e.storey === idx).length;
+    this.storeyGroups.forEach((group, idx) => { group.position.z = idx * offset; });
   }
 
   getStoreySummary(storeyId) {
     if (storeyId === 'all') {
-      return {
-        id: 'all',
-        name: 'All Storeys (15 Levels · 5 Blocks · ~200k m²)',
-        elevation: 0.0,
-        height: 58.8,
-        count: this.elements.length,
-        layers: ['arch', 'fac', 'str', 'hvac', 'pipe', 'fire', 'elec']
-      };
+      return { id: 'all', name: 'All Storeys (Unified Building · 6 Levels)', elevation: 0.0, height: 24.8, count: this.elements.length, layers: ['arch', 'fac', 'str', 'furn', 'hvac', 'pipe', 'fire', 'elec'] };
     }
     const idx = parseInt(storeyId, 10);
     const cfg = BIM_CONFIG.storeys.find((s) => s.id === idx);
     const elements = this.elements.filter((e) => e.storey === idx);
-    const layers = [...new Set(elements.map((e) => e.layer))];
     return {
       id: idx,
       name: cfg ? cfg.name : `Level ${idx}`,
       elevation: cfg ? cfg.elevation : 0.0,
-      height: cfg ? cfg.height : 3.8,
+      height: cfg ? cfg.height : 4.0,
       count: elements.length,
-      layers: layers
+      layers: [...new Set(elements.map((e) => e.layer))]
     };
   }
 }

@@ -6,7 +6,7 @@ export function createHero() {
   hero.id = 'top';
 
   hero.innerHTML = `
-    <!-- 3D Navisworks Clean MEPF Walkthrough Canvas Host in Landing Page Background -->
+    <!-- 3D MEPF Continuous Loop Walkthrough Canvas Host in Landing Page Background -->
     <div class="hero-walkthrough-host" id="hero-walkthrough-container"></div>
     <div class="hero-navisworks-scrim"></div>
 
@@ -32,29 +32,6 @@ export function createHero() {
           <a href="${siteContent.hero.secondaryCta.href}" class="btn btn-dark-outline" style="color: #FFFFFF; border-color: rgba(255,255,255,0.25)">
             <span>${siteContent.hero.secondaryCta.text}</span>
           </a>
-        </div>
-
-        <!-- Navisworks Walkthrough HUD Badge & Controls -->
-        <div class="navisworks-hud-bar">
-          <div class="navisworks-status-badge">
-            <span class="navis-live-dot"></span>
-            <span>NAVISWORKS MEPF FLYTHROUGH &middot; LOOP VIEW</span>
-          </div>
-          <div class="navisworks-controls-group">
-            <button type="button" class="navis-ctl-btn" id="btn-walkthrough-pause" title="Pause / Play Loop">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" id="icon-pause-play">
-                <rect x="6" y="4" width="4" height="16"></rect>
-                <rect x="14" y="4" width="4" height="16"></rect>
-              </svg>
-              <span id="label-pause-play">Pause</span>
-            </button>
-            <button type="button" class="navis-ctl-btn" id="btn-walkthrough-speed" title="Toggle Speed">
-              <span id="label-speed">1.0x</span>
-            </button>
-            <button type="button" class="navis-ctl-btn active" id="btn-toggle-edges" title="Toggle Navisworks Edge Lines">
-              <span>Edges</span>
-            </button>
-          </div>
         </div>
       </div>
     </div>

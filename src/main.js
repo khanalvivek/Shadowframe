@@ -25,56 +25,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // 1. Mount Navigation Header
   app.appendChild(createHeader());
 
-  // 2. Mount Hero Banner
+  // 2. Mount Hero Banner & Continuous MEPF Flythrough Loop
   const hero = createHero();
   app.appendChild(hero);
 
-  // Initialize the clean Navisworks-style MEPF walkthrough directly in the Hero landing page background
   const walkthroughHost = hero.querySelector('#hero-walkthrough-container');
   if (walkthroughHost) {
-    const mepfWalkthrough = new MepfWalkthrough(walkthroughHost);
-
-    // Wire Navisworks HUD buttons in the landing page
-    const pauseBtn = hero.querySelector('#btn-walkthrough-pause');
-    const pauseLabel = hero.querySelector('#label-pause-play');
-    let isPaused = false;
-
-    pauseBtn?.addEventListener('click', () => {
-      isPaused = !isPaused;
-      if (isPaused) {
-        mepfWalkthrough.pause();
-        pauseLabel.textContent = 'Play';
-      } else {
-        mepfWalkthrough.resume();
-        pauseLabel.textContent = 'Pause';
-      }
-    });
-
-    const speedBtn = hero.querySelector('#btn-walkthrough-speed');
-    const speedLabel = hero.querySelector('#label-speed');
-    let currentSpeed = 0.022;
-
-    speedBtn?.addEventListener('click', () => {
-      if (currentSpeed === 0.022) {
-        currentSpeed = 0.045;
-        speedLabel.textContent = '2.0x';
-      } else {
-        currentSpeed = 0.022;
-        speedLabel.textContent = '1.0x';
-      }
-      mepfWalkthrough.setSpeed(currentSpeed);
-    });
-
-    const edgesBtn = hero.querySelector('#btn-toggle-edges');
-    let showEdges = true;
-    edgesBtn?.addEventListener('click', () => {
-      showEdges = !showEdges;
-      edgesBtn.classList.toggle('active', showEdges);
-      mepfWalkthrough.toggleEdges(showEdges);
-    });
+    new MepfWalkthrough(walkthroughHost);
   }
 
-  // 3. Mount 3D Model Explorer for Large 8-Storey Commercial Building
+  // 3. Mount Single Unified Building 3D Model Explorer
   app.appendChild(createModelExplorer());
 
   // 4. Mount Educational & Comparative Engineering Sections
@@ -94,6 +54,4 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 7. Mount Footer
   app.appendChild(createFooter());
-
-  console.log('Shadowframe v2.4 initialized with 15-storey, 5-block mega-complex (~200k m² GFA) & Navisworks MEPF walkthrough loop.');
 });

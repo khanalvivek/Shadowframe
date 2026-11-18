@@ -252,7 +252,7 @@ export const siteContent = {
     details: [
       {
         label: "Direct Inquiries",
-        value: "coordination@Shadowframe.org",
+        value: "info.shadowframe@gmail.com",
         note: "Typical response within 24 business hours"
       },
       {
