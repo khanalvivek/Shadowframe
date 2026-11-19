@@ -11,6 +11,7 @@ export class LightingEnvironment {
     this.vehicles = [];
     this.pedestrians = [];
 
+    this.setupEnvironmentReflections();
     this.setupSky();
     this.setupLighting();
     this.setupTopographyAndRoads();
@@ -18,16 +19,56 @@ export class LightingEnvironment {
     this.setupGridLines();
   }
 
+  setupEnvironmentReflections() {
+    if (!this.renderer) return;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    pmrem.compileEquirectangularShader();
+
+    // Build a virtual sky/sun/ground dome for realistic PBR reflections
+    const envScene = new THREE.Scene();
+    const domeGeo = new THREE.SphereGeometry(50, 32, 16);
+    const domeMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: `
+        varying vec3 vPos;
+        void main() {
+          vPos = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vPos;
+        void main() {
+          float h = normalize(vPos).y;
+          vec3 skyTop = vec3(0.18, 0.45, 0.85);
+          vec3 horizon = vec3(0.90, 0.95, 1.0);
+          vec3 ground = vec3(0.32, 0.36, 0.34);
+          vec3 col = h >= 0.0 ? mix(horizon, skyTop, pow(h, 0.55)) : mix(horizon, ground, pow(-h, 0.4));
+          // Sun specular hotspot
+          float sunDot = max(dot(normalize(vPos), normalize(vec3(-0.3, -0.5, 0.8))), 0.0);
+          col += vec3(1.0, 0.95, 0.85) * pow(sunDot, 32.0) * 1.8;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    envScene.add(new THREE.Mesh(domeGeo, domeMat));
+
+    const envRT = pmrem.fromScene(envScene, 0.04);
+    this.scene.environment = envRT.texture;
+    this.scene.environmentIntensity = 0.95;
+    pmrem.dispose();
+  }
+
   setupSky() {
-    const skyGeo = new THREE.SphereGeometry(800, 32, 24);
+    const skyGeo = new THREE.SphereGeometry(850, 32, 24);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       uniforms: {
-        topColor: { value: new THREE.Color(0x3B82F6) },
-        horizonColor: { value: new THREE.Color(0xDBEAFE) },
-        groundColor: { value: new THREE.Color(0xCBD5E1) },
-        offset: { value: 30 },
-        exponent: { value: 0.6 }
+        topColor: { value: new THREE.Color(0x1D4ED8) },
+        horizonColor: { value: new THREE.Color(0xE0F2FE) },
+        groundColor: { value: new THREE.Color(0x94A3B8) },
+        offset: { value: 25 },
+        exponent: { value: 0.55 }
       },
       vertexShader: `
         varying vec3 vWorldPosition;
@@ -56,15 +97,17 @@ export class LightingEnvironment {
     });
     this.skyMesh = new THREE.Mesh(skyGeo, skyMat);
     this.scene.add(this.skyMesh);
+    this.scene.fog = new THREE.FogExp2(0xDBEAFE, 0.0012);
   }
 
   setupLighting() {
-    this.hemiLight = new THREE.HemisphereLight(0xD6E8FA, 0x8D9882, 0.85);
+    this.hemiLight = new THREE.HemisphereLight(0xE0F2FE, 0x64748B, 0.9);
     this.scene.add(this.hemiLight);
     this.lights.push(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xFFF6EA, 3.0);
-    this.sunLight.position.set(-40, -70, 140);
+    // Warm Golden-Hour Architectural Sun
+    this.sunLight = new THREE.DirectionalLight(0xFFF3E0, 3.2);
+    this.sunLight.position.set(-45, -75, 135);
     this.sunLight.target.position.set(90, 70, 12);
     this.scene.add(this.sunLight.target);
     this.sunLight.castShadow = true;
@@ -80,30 +123,30 @@ export class LightingEnvironment {
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
     this.sunLight.shadow.bias = -0.00015;
-    this.sunLight.shadow.normalBias = 0.02;
+    this.sunLight.shadow.normalBias = 0.022;
 
     this.scene.add(this.sunLight);
     this.lights.push(this.sunLight);
 
-    this.fillLight = new THREE.DirectionalLight(0x93C5FD, 0.7);
-    this.fillLight.position.set(200, 180, 90);
+    // Cool Sky Bounce Rim Light
+    this.fillLight = new THREE.DirectionalLight(0x93C5FD, 0.75);
+    this.fillLight.position.set(200, 180, 95);
     this.scene.add(this.fillLight);
     this.lights.push(this.fillLight);
   }
 
   setupTopographyAndRoads() {
-    // 1. Contoured 3D Topography Mesh (Flat graded pad at building site, rolling hills around perimeter)
-    const topoGeo = new THREE.PlaneGeometry(520, 520, 96, 96);
+    // Contoured 3D Topography Mesh
+    const topoGeo = new THREE.PlaneGeometry(540, 540, 96, 96);
     const pos = topoGeo.attributes.position;
     const colors = [];
     const cValley = new THREE.Color(0x3B7A43);
-    const cHill = new THREE.Color(0x528F4E);
-    const cRidge = new THREE.Color(0x769963);
+    const cHill = new THREE.Color(0x4F8A4B);
+    const cRidge = new THREE.Color(0x739660);
 
     for (let i = 0; i < pos.count; i++) {
       const vx = pos.getX(i) + 90;
       const vy = pos.getY(i) + 70;
-      // Distance outside the graded building & road parcel [25..155, 10..130]
       const dx = Math.max(0, 28 - vx, vx - 152);
       const dy = Math.max(0, 12 - vy, vy - 128);
       const distOut = Math.hypot(dx, dy);
@@ -136,23 +179,23 @@ export class LightingEnvironment {
     this.grassMesh.receiveShadow = true;
     this.groundGroup.add(this.grassMesh);
 
-    // 2. Building Plaza & Sidewalk Apron
+    // Architectural Stone Plaza Apron
     const plazaGeo = new THREE.BoxGeometry(92, 76, 0.32);
-    const plazaMat = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.85 });
+    const plazaMat = new THREE.MeshStandardMaterial({ color: 0xD5DCE4, roughness: 0.78, metalness: 0.04 });
     this.plazaMesh = new THREE.Mesh(plazaGeo, plazaMat);
     this.plazaMesh.position.set(90, 70, -0.16);
     this.plazaMesh.receiveShadow = true;
     this.groundGroup.add(this.plazaMesh);
 
-    // 3. Perimeter Loop Roadway (South, North, West, East Streets)
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.88 });
+    // Perimeter Loop Roadway
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.85, metalness: 0.05 });
     const dashMat = new THREE.MeshBasicMaterial({ color: 0xF8FAFC });
 
     const roads = [
-      { w: 260, d: 14, x: 90, y: 24, horiz: true },   // South Avenue
-      { w: 260, d: 14, x: 90, y: 116, horiz: true },  // North Boulevard
-      { w: 14, d: 106, x: 36, y: 70, horiz: false },  // West Street
-      { w: 14, d: 106, x: 144, y: 70, horiz: false }  // East Street
+      { w: 260, d: 14, x: 90, y: 24, horiz: true },
+      { w: 260, d: 14, x: 90, y: 116, horiz: true },
+      { w: 14, d: 106, x: 36, y: 70, horiz: false },
+      { w: 14, d: 106, x: 144, y: 70, horiz: false }
     ];
 
     roads.forEach((r) => {
@@ -161,7 +204,6 @@ export class LightingEnvironment {
       rMesh.receiveShadow = true;
       this.groundGroup.add(rMesh);
 
-      // Center Lane Dashed Lines
       if (r.horiz) {
         for (let lx = r.x - r.w / 2 + 4; lx < r.x + r.w / 2 - 4; lx += 7) {
           const dash = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.25), dashMat);
@@ -177,7 +219,6 @@ export class LightingEnvironment {
       }
     });
 
-    // 4. Streetlights & Landscaping Trees along Sidewalks
     this.addTreesAndStreetlights();
   }
 
@@ -189,7 +230,7 @@ export class LightingEnvironment {
     ];
 
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5C4632, roughness: 0.9 });
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x2E7D32, roughness: 0.82 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x2E7D32, roughness: 0.78 });
 
     treeCoords.forEach(([x, y]) => {
       const tg = new THREE.Group();
@@ -211,13 +252,19 @@ export class LightingEnvironment {
   }
 
   setupTrafficAndPedestrians() {
-    const carColors = [0xEF4444, 0x3B82F6, 0xF8FAFC, 0xF59E0B, 0x10B981, 0x64748B];
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.15, metalness: 0.8 });
+    const carColors = [0xDC2626, 0x2563EB, 0xF8FAFC, 0xD97706, 0x059669, 0x475569];
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0F172A, roughness: 0.08, metalness: 0.2, clearcoat: 1.0 });
     const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 });
 
     const createVehicle = (colorHex, isBus = false) => {
       const car = new THREE.Group();
-      const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.6 });
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: colorHex,
+        roughness: 0.22,
+        metalness: 0.65,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.1
+      });
       const len = isBus ? 8.5 : 4.4;
       const wid = isBus ? 2.4 : 1.9;
       const hgt = isBus ? 2.6 : 1.0;
@@ -244,7 +291,6 @@ export class LightingEnvironment {
       return car;
     };
 
-    // Spawn 10 animated vehicles on South, North, East, West lanes
     const routes = [
       { axis: 'x', fixed: 21.0, dir: 1, min: -30, max: 210, speed: 14, offset: 0, color: carColors[0] },
       { axis: 'x', fixed: 21.0, dir: 1, min: -30, max: 210, speed: 14, offset: 110, color: carColors[2] },
@@ -265,7 +311,6 @@ export class LightingEnvironment {
       this.vehicles.push({ mesh, ...rt });
     });
 
-    // Spawn 16 animated walking pedestrians on sidewalks
     const shirtColors = [0x2563EB, 0xDC2626, 0x059669, 0xD97706, 0x7C3AED, 0xF8FAFC];
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xF1C27D, roughness: 0.7 });
     const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.85 });
@@ -304,7 +349,6 @@ export class LightingEnvironment {
   }
 
   update(elapsedTime) {
-    // Move vehicles smoothly
     this.vehicles.forEach((v) => {
       const span = v.max - v.min;
       const dist = (elapsedTime * v.speed + v.offset) % span;
@@ -316,7 +360,6 @@ export class LightingEnvironment {
       }
     });
 
-    // Walk pedestrians with leg stride animation
     this.pedestrians.forEach((p) => {
       const span = p.max - p.min;
       const cycle = ((elapsedTime * p.speed + p.phase) % (span * 2));
@@ -361,16 +404,19 @@ export class LightingEnvironment {
     const isCad = mode === 'technical';
     this.skyMesh.visible = !isCad;
     this.treeGroups.forEach((t) => { t.visible = !isCad; });
+    if (this.scene.fog) {
+      this.scene.fog.color.setHex(isCad ? 0x0A111C : 0xDBEAFE);
+    }
     if (isCad) {
       this.plazaMesh.material.color.setHex(0x131F2E);
       this.sunLight.castShadow = false;
       this.sunLight.intensity = 1.6;
       this.hemiLight.intensity = 1.3;
     } else {
-      this.plazaMesh.material.color.setHex(0xCBD5E1);
+      this.plazaMesh.material.color.setHex(0xD5DCE4);
       this.sunLight.castShadow = true;
-      this.sunLight.intensity = 3.0;
-      this.hemiLight.intensity = 0.85;
+      this.sunLight.intensity = 3.2;
+      this.hemiLight.intensity = 0.9;
     }
   }
 }

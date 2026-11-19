@@ -1,506 +1,285 @@
 import * as THREE from 'three';
-import { createProceduralTextures } from './procedural-textures.js';
 
 export class MaterialsManager {
   constructor() {
-    this.textures = createProceduralTextures();
     this.materials = new Map();
     this.cadMaterials = new Map();
-    this.cadEdgeMaterial = new THREE.LineBasicMaterial({
-      color: 0x050C17,
-      linewidth: 1.5
-    });
+    this.cadEdgeMat = new THREE.LineBasicMaterial({ color: 0x09111E });
+    this.initTextures();
     this.initMaterials();
   }
 
-  register(key, realisticMaterial, cadMaterial) {
-    realisticMaterial.userData = { key };
-    this.materials.set(key, realisticMaterial);
+  createProceduralTexture(size, drawFn, repeatX = 1, repeatY = 1, isSRGB = true) {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    drawFn(ctx, size);
 
-    if (cadMaterial) {
-      cadMaterial.userData = { key };
-      this.cadMaterials.set(key, cadMaterial);
-    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.anisotropy = 8;
+    if (isSRGB) tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  initTextures() {
+    // 1. Architectural Board-Formed Concrete
+    this.concreteMap = this.createProceduralTexture(512, (ctx, s) => {
+      ctx.fillStyle = '#B8C0C8';
+      ctx.fillRect(0, 0, s, s);
+      // Formwork panel seams
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.25)';
+      ctx.lineWidth = 2;
+      for (let y = 0; y < s; y += 64) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(s, y);
+        ctx.stroke();
+      }
+      // Fine aggregate pores
+      for (let i = 0; i < 6500; i++) {
+        const x = Math.random() * s;
+        const y = Math.random() * s;
+        const shade = Math.random() > 0.5 ? 'rgba(255,255,255,0.14)' : 'rgba(30,41,59,0.12)';
+        ctx.fillStyle = shade;
+        ctx.fillRect(x, y, 2, 2);
+      }
+    }, 6, 6, true);
+
+    // 2. Dressed Limestone / Travertine Ashlar
+    this.stoneMap = this.createProceduralTexture(512, (ctx, s) => {
+      ctx.fillStyle = '#E2DDD2';
+      ctx.fillRect(0, 0, s, s);
+      const rows = 8;
+      const rowH = s / rows;
+      ctx.strokeStyle = 'rgba(100, 95, 85, 0.28)';
+      ctx.lineWidth = 2;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rowH;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(s, y);
+        ctx.stroke();
+        const offset = (r % 2) * (s / 4);
+        for (let c = 0; c < 2; c++) {
+          const x = (c * (s / 2) + offset) % s;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x, y + rowH);
+          ctx.stroke();
+        }
+      }
+      for (let i = 0; i < 4000; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.15)' : 'rgba(120,113,108,0.1)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 3, 1.5);
+      }
+    }, 8, 4, true);
+
+    // 3. Architectural Terracotta Brick Masonry
+    this.brickMap = this.createProceduralTexture(512, (ctx, s) => {
+      ctx.fillStyle = '#CBD5E1'; // Mortar base
+      ctx.fillRect(0, 0, s, s);
+      const rows = 16;
+      const cols = 8;
+      const rh = s / rows;
+      const cw = s / cols;
+      const tones = ['#9A4634', '#A8513D', '#8C3D2D', '#B25A45'];
+      for (let r = 0; r < rows; r++) {
+        const shift = (r % 2) * (cw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          ctx.fillStyle = tones[(r * 7 + c * 3 + 16) % tones.length];
+          ctx.fillRect(c * cw + shift + 2, r * rh + 2, cw - 4, rh - 4);
+        }
+      }
+    }, 10, 4, true);
+
+    // 4. Warm Rift-Cut Oak Timber
+    this.timberMap = this.createProceduralTexture(256, (ctx, s) => {
+      ctx.fillStyle = '#9C6B43';
+      ctx.fillRect(0, 0, s, s);
+      for (let x = 0; x < s; x += 2) {
+        ctx.fillStyle = x % 4 === 0 ? 'rgba(69, 39, 18, 0.16)' : 'rgba(217, 179, 140, 0.12)';
+        ctx.fillRect(x, 0, 1.5, s);
+      }
+    }, 2, 2, true);
+
+    // 5. Brushed Galvanized Metal Roughness Map
+    this.metalRoughMap = this.createProceduralTexture(256, (ctx, s) => {
+      ctx.fillStyle = '#555555';
+      ctx.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y++) {
+        const v = 70 + Math.floor(Math.random() * 45);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(0, y, s, 1);
+      }
+    }, 4, 4, false);
   }
 
   initMaterials() {
-    const tx = this.textures;
+    this.materials.set('str_concrete', new THREE.MeshStandardMaterial({
+      map: this.concreteMap,
+      bumpMap: this.concreteMap,
+      bumpScale: 0.015,
+      roughness: 0.82,
+      metalness: 0.05
+    }));
 
-    // 1. Facade Brickwork
-    this.register(
-      'fac_brick',
-      new THREE.MeshStandardMaterial({
-        map: tx.brick.diffuse,
-        roughnessMap: tx.brick.roughness,
-        roughness: 0.85,
-        metalness: 0.02,
-        bumpMap: tx.brick.roughness,
-        bumpScale: 0.04
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0xC2410C, // Architectural terracotta brickwork
-        roughness: 0.85,
-        metalness: 0.02,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    this.materials.set('fac_stone', new THREE.MeshStandardMaterial({
+      map: this.stoneMap,
+      bumpMap: this.stoneMap,
+      bumpScale: 0.02,
+      roughness: 0.72,
+      metalness: 0.04
+    }));
 
-    // 2. Dressed Neoclassical Limestone
-    this.register(
-      'fac_stone',
-      new THREE.MeshStandardMaterial({
-        map: tx.stone.diffuse,
-        roughnessMap: tx.stone.roughness,
-        roughness: 0.72,
-        metalness: 0.04,
-        color: 0xECE6D8
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0xF1F5F9, // Clean limestone / dressed stone off-white
-        roughness: 0.88,
-        metalness: 0.02,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    this.materials.set('fac_brick', new THREE.MeshStandardMaterial({
+      map: this.brickMap,
+      bumpMap: this.brickMap,
+      bumpScale: 0.025,
+      roughness: 0.84,
+      metalness: 0.03
+    }));
 
-    // 3. Rusticated Ground Floor Stonework
-    this.register(
-      'fac_rusticated',
-      new THREE.MeshStandardMaterial({
-        map: tx.stone.diffuse,
-        roughness: 0.78,
-        metalness: 0.02,
-        color: 0xD8CFBF
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0xE2E8F0, // Rusticated podium stone warm grey
-        roughness: 0.88,
-        metalness: 0.02,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    // Photorealistic Reflective Low-E Curtain Wall Glass
+    this.materials.set('arch_glass', new THREE.MeshPhysicalMaterial({
+      color: 0xBAE6FD,
+      roughness: 0.06,
+      metalness: 0.18,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      reflectivity: 0.95,
+      envMapIntensity: 1.8,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false
+    }));
 
-    // 4. Structural Reinforced Concrete (Slabs, Beams, Columns)
-    this.register(
-      'str_concrete',
-      new THREE.MeshStandardMaterial({
-        map: tx.concrete.diffuse,
-        roughnessMap: tx.concrete.roughness,
-        roughness: 0.82,
-        metalness: 0.05,
-        color: 0xC9D0D8
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0x94A3B8, // Clean slate structural concrete
-        roughness: 0.85,
-        metalness: 0.05,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    this.materials.set('arch_mullion', new THREE.MeshStandardMaterial({
+      color: 0x1E293B,
+      roughness: 0.32,
+      metalness: 0.85
+    }));
 
-    // 5. Precast Concrete Stairs & Overrun
-    this.register(
-      'str_precast',
-      new THREE.MeshStandardMaterial({
-        map: tx.concrete.diffuse,
-        roughness: 0.75,
-        metalness: 0.05,
-        color: 0xD0D7DF
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0xCBD5E1, // Precast concrete light slate
-        roughness: 0.85,
-        metalness: 0.05,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    this.materials.set('arch_bronze', new THREE.MeshStandardMaterial({
+      color: 0x926C44,
+      roughness: 0.28,
+      metalness: 0.88
+    }));
 
-    // 6. Architectural Physical Glass (Windows & Curtain Wall)
-    this.register(
-      'arch_glass',
-      new THREE.MeshPhysicalMaterial({
-        color: 0xE8F4F8,
-        transmission: 0.90,
-        opacity: 0.65,
-        transparent: true,
-        roughness: 0.05,
-        ior: 1.52,
-        thickness: 0.12,
-        specularIntensity: 1.0,
-        specularColor: 0xFFFFFF,
-        depthWrite: false
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0x93C5FD, // Translucent blueprint cyan glass
-        transparent: true,
-        opacity: 0.32,
-        roughness: 0.15,
-        metalness: 0.1,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    this.materials.set('arch_timber', new THREE.MeshStandardMaterial({
+      map: this.timberMap,
+      bumpMap: this.timberMap,
+      bumpScale: 0.01,
+      roughness: 0.55,
+      metalness: 0.04
+    }));
 
-    // 7. Balustrade Architectural Glass
-    this.register(
-      'arch_balustrade',
-      new THREE.MeshPhysicalMaterial({
-        color: 0xBAE6FD,
-        transmission: 0.85,
-        opacity: 0.60,
-        transparent: true,
-        roughness: 0.08,
-        ior: 1.5,
-        thickness: 0.08,
-        depthWrite: false
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0xBAE6FD,
-        transparent: true,
-        opacity: 0.30,
-        roughness: 0.2,
-        metalness: 0.05,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    // MEPF Brushed Metallic & Insulated Materials
+    this.materials.set('hvac_duct', new THREE.MeshStandardMaterial({
+      color: 0x38BDF8,
+      roughnessMap: this.metalRoughMap,
+      roughness: 0.3,
+      metalness: 0.86
+    }));
 
-    // 8. Window Mullions & Metal Trim (Charcoal Powder-Coated Metal)
-    this.register(
-      'arch_mullion',
-      new THREE.MeshStandardMaterial({
-        color: 0x1E293B,
-        roughness: 0.35,
-        metalness: 0.85
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0x1E293B,
-        roughness: 0.5,
-        metalness: 0.4,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    this.materials.set('pipe_chw_supply', new THREE.MeshStandardMaterial({
+      color: 0x2563EB,
+      roughness: 0.26,
+      metalness: 0.45,
+      clearcoat: 0.35
+    }));
 
-    // 9. HVAC Galvanized Sheet Metal Ductwork
-    this.register(
-      'hvac_duct',
-      new THREE.MeshStandardMaterial({
-        map: tx.galvanized.diffuse,
-        roughnessMap: tx.galvanized.roughness,
-        roughness: 0.32,
-        metalness: 0.88,
-        color: 0xE2E8F0
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0x06B6D4, // Navisworks supply air cyan
-        roughness: 0.35,
-        metalness: 0.3,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    this.materials.set('fire_sprinkler', new THREE.MeshStandardMaterial({
+      color: 0xDC2626,
+      roughness: 0.24,
+      metalness: 0.62
+    }));
 
-    // 10. Chilled Water Supply (Insulated Deep Blue)
-    this.register(
-      'pipe_chw_supply',
-      new THREE.MeshStandardMaterial({
-        color: 0x1D4ED8,
-        roughness: 0.38,
-        metalness: 0.25
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0x2563EB, // Mechanical CHW Supply royal blue
-        roughness: 0.35,
-        metalness: 0.25,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    this.materials.set('elec_tray', new THREE.MeshStandardMaterial({
+      color: 0xF59E0B,
+      roughnessMap: this.metalRoughMap,
+      roughness: 0.34,
+      metalness: 0.8
+    }));
 
-    // 11. Chilled Water Return (Insulated Sky Blue)
-    this.register(
-      'pipe_chw_return',
-      new THREE.MeshStandardMaterial({
-        color: 0x0284C7,
-        roughness: 0.38,
-        metalness: 0.25
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0x38BDF8, // Mechanical CHW Return sky blue
-        roughness: 0.35,
-        metalness: 0.25,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    this.materials.set('elec_cables_power', new THREE.MeshStandardMaterial({
+      color: 0xEA580C,
+      roughness: 0.52,
+      metalness: 0.1
+    }));
 
-    // 12. Fire Sprinkler System (High-Visibility Enamel Red)
-    this.register(
-      'fire_sprinkler',
-      new THREE.MeshStandardMaterial({
-        color: 0xDC2626,
-        roughness: 0.28,
-        metalness: 0.55
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0xEF4444, // Fire safety signal red
-        roughness: 0.3,
-        metalness: 0.2,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    this.materials.set('elec_cables_data', new THREE.MeshStandardMaterial({
+      color: 0x0284C7,
+      roughness: 0.48,
+      metalness: 0.1
+    }));
 
-    // 13. Electrical Cable Trays (Galvanized Perforated Steel)
-    this.register(
-      'elec_tray',
-      new THREE.MeshStandardMaterial({
-        color: 0x94A3B8,
-        roughness: 0.42,
-        metalness: 0.78
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0xF59E0B, // Electrical cable containment safety amber
-        roughness: 0.35,
-        metalness: 0.35,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
+    this.materials.set('plant_equipment', new THREE.MeshStandardMaterial({
+      color: 0xCBD5E1,
+      roughnessMap: this.metalRoughMap,
+      roughness: 0.32,
+      metalness: 0.82
+    }));
 
-    // 14. Power Conduit Cables (High-Voltage Orange)
-    this.register(
-      'elec_cables_power',
-      new THREE.MeshStandardMaterial({
-        color: 0xEA580C,
-        roughness: 0.5,
-        metalness: 0.1
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0xEA580C,
-        roughness: 0.4,
-        metalness: 0.1,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
-
-    // 15. Data Conduit Cables (Low-Voltage Cat6 Blue)
-    this.register(
-      'elec_cables_data',
-      new THREE.MeshStandardMaterial({
-        color: 0x2563EB,
-        roughness: 0.5,
-        metalness: 0.1
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0x6366F1, // Low-voltage data cabling indigo
-        roughness: 0.4,
-        metalness: 0.1,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
-
-    // 16. Rooftop Mechanical Plant Equipment (AHU, Chiller, Fans)
-    this.register(
-      'plant_equipment',
-      new THREE.MeshStandardMaterial({
-        color: 0x334155,
-        roughness: 0.45,
-        metalness: 0.72
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0x475569, // Packaged plant equipment slate
-        roughness: 0.45,
-        metalness: 0.4,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
-
-    // 17. Rooftop Terrace Teak Timber Decking
-    this.register(
-      'arch_timber',
-      new THREE.MeshStandardMaterial({
-        map: tx.timber.diffuse,
-        roughness: 0.65,
-        metalness: 0.05
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0xB45309, // Architectural cedar/timber warm amber
-        roughness: 0.8,
-        metalness: 0.05,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
-
-    // 18. Plaza & Sidewalk Granite Pavement
-    this.register(
-      'ground_pavement',
-      new THREE.MeshStandardMaterial({
-        map: tx.pavement.diffuse,
-        roughness: 0.88,
-        metalness: 0.05,
-        color: 0xD3D8DF
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0x1E293B,
-        roughness: 0.9,
-        metalness: 0.05,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
-
-    // 19. Landscaping Lawn Grass
-    this.register(
-      'ground_grass',
-      new THREE.MeshStandardMaterial({
-        map: tx.grass.diffuse,
-        roughness: 0.95,
-        metalness: 0.0
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0x1E3A2F,
-        roughness: 0.95,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
-
-    // 20. Landscape Foliage / Tree Canopies
-    this.register(
-      'arch_foliage',
-      new THREE.MeshStandardMaterial({
-        color: 0x3E884F,
-        roughness: 0.85,
-        metalness: 0.0
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0x15803D,
-        roughness: 0.85,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
-
-    // 21. Tree Trunks
-    this.register(
-      'arch_wood',
-      new THREE.MeshStandardMaterial({
-        color: 0x6E543C,
-        roughness: 0.9,
-        metalness: 0.0
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0x78350F,
-        roughness: 0.9,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
-
-    // 22. Architectural Bronze Accents (Wall Lanterns & Entrance Sign)
-    this.register(
-      'arch_bronze',
-      new THREE.MeshStandardMaterial({
-        color: 0xB48238,
-        roughness: 0.28,
-        metalness: 0.92
-      }),
-      new THREE.MeshStandardMaterial({
-        color: 0xCA8A04, // Architectural bronze gold
-        roughness: 0.35,
-        metalness: 0.7,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-      })
-    );
-
-    // 23. X-Ray / Holographic Blueprint Ghost Material
-    const ghostMat = new THREE.MeshStandardMaterial({
-      color: 0x60A5FA,
+    // Ghost & X-Ray Context Materials
+    this.materials.set('ghost', new THREE.MeshPhysicalMaterial({
+      color: 0x93C5FD,
+      roughness: 0.2,
+      metalness: 0.1,
       transparent: true,
       opacity: 0.16,
-      roughness: 0.2,
-      metalness: 0.1,
       depthWrite: false
-    });
-    this.register('ghost', ghostMat, ghostMat);
+    }));
 
-    // 24. Clash Highlight (Pulsing Emissive Red)
-    const clashMat = new THREE.MeshStandardMaterial({
-      color: 0xFF1744,
-      emissive: 0xFF1744,
-      emissiveIntensity: 0.6,
+    this.materials.set('storey_ghost', new THREE.MeshStandardMaterial({
+      color: 0x64748B,
+      roughness: 0.5,
       transparent: true,
-      opacity: 0.75,
-      roughness: 0.2,
-      metalness: 0.3
-    });
-    this.register('clash_highlight', clashMat, clashMat);
-
-    // 25. Selection Highlight (Luminous Gold)
-    const selMat = new THREE.MeshBasicMaterial({
-      color: 0xFBBF24,
-      wireframe: true
-    });
-    this.register('selection_highlight', selMat, selMat);
-
-    // 26. Architectural Storey Context Ghost (Subtle Slate/Blueprint Translucent Shell)
-    const storeyGhostMat = new THREE.MeshStandardMaterial({
-      color: 0x94A3B8,
-      transparent: true,
-      opacity: 0.08,
-      roughness: 0.3,
-      metalness: 0.1,
+      opacity: 0.14,
       depthWrite: false
-    });
-    this.register('storey_ghost', storeyGhostMat, storeyGhostMat);
+    }));
+
+    // Clash & Selection Materials
+    this.materials.set('clash', new THREE.MeshStandardMaterial({
+      color: 0xEF4444,
+      emissive: 0xDC2626,
+      emissiveIntensity: 0.7,
+      roughness: 0.25,
+      transparent: true,
+      opacity: 0.85
+    }));
+
+    this.materials.set('selected', new THREE.MeshStandardMaterial({
+      color: 0x38BDF8,
+      emissive: 0x0284C7,
+      emissiveIntensity: 0.55,
+      roughness: 0.2
+    }));
   }
 
-  get(name) {
-    return this.materials.get(name) || this.materials.get('str_concrete');
+  get(key) {
+    if (this.materials.has(key)) return this.materials.get(key);
+    const fallback = new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.5, metalness: 0.2 });
+    this.materials.set(key, fallback);
+    return fallback;
   }
 
-  getCad(keyOrMaterial) {
-    const key = typeof keyOrMaterial === 'string' ? keyOrMaterial : (keyOrMaterial?.userData?.key || '');
-    return this.cadMaterials.get(key) || this.cadMaterials.get('str_concrete');
+  getCad(realisticMat) {
+    if (this.cadMaterials.has(realisticMat)) return this.cadMaterials.get(realisticMat);
+    const baseColor = realisticMat && realisticMat.color ? realisticMat.color.clone() : new THREE.Color(0x94A3B8);
+    const cadMat = new THREE.MeshLambertMaterial({
+      color: baseColor,
+      transparent: realisticMat ? realisticMat.transparent : false,
+      opacity: realisticMat && realisticMat.transparent ? Math.max(0.35, realisticMat.opacity) : 1.0
+    });
+    this.cadMaterials.set(realisticMat, cadMat);
+    return cadMat;
   }
 
   getCadEdgeMaterial() {
-    return this.cadEdgeMaterial;
+    return this.cadEdgeMat;
   }
 }
