@@ -4,7 +4,7 @@ export class MepfWalkthrough {
   constructor(container) {
     this.container = container;
     this.isRunning = true;
-    this.speed = 0.022;
+    this.speed = 0.011;
     this.progress = 0;
 
     this.scene = new THREE.Scene();
