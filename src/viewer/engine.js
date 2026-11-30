@@ -11,9 +11,14 @@ export class BimViewerEngine {
   constructor(containerElement) {
     this.container = containerElement;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0F1B2A);
+    this.scene.background = new THREE.Color(0x16120F);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: false });
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+      stencil: false
+    });
+
     const width = this.container.clientWidth || 900;
     const height = this.container.clientHeight || 640;
 
@@ -21,7 +26,7 @@ export class BimViewerEngine {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.18;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -34,7 +39,12 @@ export class BimViewerEngine {
     this.scene.add(this.building.root);
     this.clashManager = new ClashManager(this.scene, this.materialsManager);
     this.cameraManager = new CameraManager(this.renderer, this.container);
-    this.interaction = new InteractionManager(this.cameraManager.camera, this.renderer.domElement, this.building, this.clashManager);
+    this.interaction = new InteractionManager(
+      this.cameraManager.camera,
+      this.renderer.domElement,
+      this.building,
+      this.clashManager
+    );
 
     this.clock = new THREE.Clock();
     this.isRunning = true;
@@ -42,24 +52,28 @@ export class BimViewerEngine {
     this.targetExplode = 0;
     this.currentExplode = 0;
 
-    // Automatic Interior Walkthrough Spline & State
+    // Steadicam Cinema Interior Walkthrough Spline & Rig State
     this.isAutoWalkthrough = false;
     this.walkProgress = 0;
-    this.walkSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(60, 70, 2.3),    // Enter Level 0 West Lobby
-      new THREE.Vector3(73, 69, 2.5),    // View CLASH-03 (Fire Main vs LED) & Supply Duct
-      new THREE.Vector3(85, 69, 2.5),    // Central MEPF Spine (Fire, Sprinklers, Cable Trays)
-      new THREE.Vector3(102, 70, 2.5),   // Cold & Hot Water Mains
-      new THREE.Vector3(114, 68, 2.1),   // Kitchen & Washroom Water Connections
-      new THREE.Vector3(114, 73, 2.1),   // Washroom Fixtures
-      new THREE.Vector3(98, 70, 6.8),    // Ascend to Level 1
-      new THREE.Vector3(84, 70, 6.8),    // Inspect CLASH-01 (Duct vs RC Beam)
-      new THREE.Vector3(70, 52, 6.5),    // Engineering Workstations & Monitors
-      new THREE.Vector3(98, 86, 6.5),    // Ceiling AC Units & Branch Ducts
-      new THREE.Vector3(104, 72.5, 10.8),// Ascend to Level 2 & Inspect CLASH-02
-      new THREE.Vector3(78, 67, 10.6),   // Level 2 Server Racks & Cable Trays
-      new THREE.Vector3(62, 70, 2.4)     // Loop back to Level 0 Lobby
-    ], true);
+    this.currentBankAngle = 0;
+    this.walkSpline = new THREE.CatmullRomCurve3(
+      [
+        new THREE.Vector3(60, 70, 2.3),     // Enter Level 0 West Lobby
+        new THREE.Vector3(73, 69, 2.5),     // Inspect CLASH-03 (Fire Main vs LED) & Supply Duct
+        new THREE.Vector3(85, 69, 2.5),     // Central MEPF Spine (Fire, Sprinklers, Cable Trays)
+        new THREE.Vector3(102, 70, 2.5),    // Cold & Hot Water Mains
+        new THREE.Vector3(114, 68, 2.1),    // Kitchen & Washroom Water Connections
+        new THREE.Vector3(114, 73, 2.1),    // Washroom Fixtures
+        new THREE.Vector3(98, 70, 6.8),     // Ascend to Level 1
+        new THREE.Vector3(84, 70, 6.8),     // Inspect CLASH-01 (Supply Duct vs RC Beam)
+        new THREE.Vector3(70, 52, 6.5),     // Engineering Workstations & Monitors
+        new THREE.Vector3(98, 86, 6.5),     // Ceiling Cassette AC Units & Branch Ducts
+        new THREE.Vector3(104, 72.5, 10.8), // Ascend to Level 2 & Inspect CLASH-02
+        new THREE.Vector3(78, 67, 10.6),    // Level 2 Server Racks & Cable Trays
+        new THREE.Vector3(62, 70, 2.4)      // Loop back to Level 0 Lobby
+      ],
+      true
+    );
 
     this.resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
@@ -80,9 +94,10 @@ export class BimViewerEngine {
     if (!this.isRunning) return;
     requestAnimationFrame(this.animate);
 
-    const delta = this.clock.getDelta();
+    const delta = Math.min(this.clock.getDelta(), 0.05);
     const elapsedTime = this.clock.getElapsedTime();
 
+    // Smooth storey explosion interpolation
     if (Math.abs(this.currentExplode - this.targetExplode) > 0.005) {
       this.currentExplode = THREE.MathUtils.lerp(this.currentExplode, this.targetExplode, 0.1);
       this.building.setExplodeOffset(this.currentExplode);
@@ -93,15 +108,46 @@ export class BimViewerEngine {
     this.lighting.update(elapsedTime);
 
     if (this.isAutoWalkthrough) {
-      this.walkProgress = (this.walkProgress + delta * 0.028) % 1.0;
+      const curPos = this.walkSpline.getPointAt(this.walkProgress);
+
+      // Automatically slow camera speed near active clashes so 3D labels are easy to read
+      const nearClash = BIM_CONFIG.clashes.some(
+        (c) => curPos.distanceTo(new THREE.Vector3(...c.location)) < 9.5
+      );
+      const stepSpeed = nearClash ? 0.014 : 0.028;
+      this.walkProgress = (this.walkProgress + delta * stepSpeed) % 1.0;
+
       const pos = this.walkSpline.getPointAt(this.walkProgress);
-      const lookTarget = this.walkSpline.getPointAt((this.walkProgress + 0.035) % 1.0);
-      // Tilt gaze slightly upward toward ceiling MEPF & clash labels
-      lookTarget.z += 0.75;
-      this.cameraManager.camera.position.lerp(pos, 0.12);
-      this.cameraManager.controls.target.lerp(lookTarget, 0.12);
+      const lookTarget = this.walkSpline.getPointAt((this.walkProgress + 0.038) % 1.0);
+
+      // Real Steadicam operator micro-sway & breathing cadence
+      pos.x += Math.sin(elapsedTime * 1.45) * 0.055 + Math.cos(elapsedTime * 0.7) * 0.025;
+      pos.z += Math.sin(elapsedTime * 2.8) * 0.028 + Math.cos(elapsedTime * 1.1) * 0.018;
+
+      // Tilt gaze slightly upward toward ceiling MEPF systems & floating labels
+      lookTarget.z += 0.72 + Math.sin(elapsedTime * 0.8) * 0.07;
+
+      // Damped spring camera rig inertia
+      this.cameraManager.camera.position.lerp(pos, 0.1);
+      this.cameraManager.controls.target.lerp(lookTarget, 0.075);
+
+      // Subtle horizon roll banking into turns
+      const turnDelta = this.cameraManager.controls.target.x - this.cameraManager.camera.position.x;
+      const targetBank = THREE.MathUtils.clamp(-turnDelta * 0.015, -0.045, 0.045);
+      this.currentBankAngle = THREE.MathUtils.lerp(this.currentBankAngle, targetBank, 0.06);
+
+      this.cameraManager.camera.up.set(
+        Math.sin(this.currentBankAngle),
+        Math.sin(this.currentBankAngle) * 0.25,
+        Math.cos(this.currentBankAngle)
+      );
+
+      // Subtle cinema lens focal breathing
+      this.cameraManager.camera.fov = 56 + Math.sin(elapsedTime * 0.65) * 0.45;
+      this.cameraManager.camera.updateProjectionMatrix();
       this.cameraManager.camera.lookAt(this.cameraManager.controls.target);
     } else {
+      this.cameraManager.camera.up.set(0, 0, 1);
       this.cameraManager.update();
     }
 
@@ -115,10 +161,13 @@ export class BimViewerEngine {
     this.building.setWalkthroughLabelsVisible(enabled);
     if (enabled) {
       this.walkProgress = 0;
+      this.currentBankAngle = 0;
       this.cameraManager.isTransitioning = false;
-      this.cameraManager.camera.fov = 60;
+      this.cameraManager.camera.fov = 56;
       this.cameraManager.camera.updateProjectionMatrix();
     } else {
+      this.currentBankAngle = 0;
+      this.cameraManager.camera.up.set(0, 0, 1);
       this.cameraManager.camera.fov = 34;
       this.cameraManager.camera.updateProjectionMatrix();
       this.cameraManager.setView('iso');
@@ -130,62 +179,3 @@ export class BimViewerEngine {
     this.building.setStoreyFilter(storeyId, displayMode);
     this.clashManager.filterByStorey(storeyId);
     if (storeyId !== 'all') {
-      const idx = parseInt(storeyId, 10);
-      const cfg = BIM_CONFIG.storeys.find((s) => s.id === idx);
-      this.cameraManager.focusStorey(cfg ? cfg.elevation + cfg.height / 2 : 12.0);
-    } else {
-      this.cameraManager.setView('iso');
-    }
-  }
-
-  setStoreyDisplayMode(displayMode) { this.building.setStoreyDisplayMode(displayMode); }
-
-  setLayer(layerId, isVisible) {
-    if (layerId === 'site') {
-      this.lighting.setSiteVisibility(isVisible);
-    } else {
-      this.building.setLayerVisibility(layerId, isVisible);
-    }
-  }
-
-  setExplode(isExploded) { this.targetExplode = isExploded ? 2.2 : 0.0; }
-  setGhostMode(enableGhost) { this.building.setGhostMode(enableGhost); }
-  setViewPreset(presetName) {
-    if (this.isAutoWalkthrough) this.setAutoWalkthrough(false);
-    this.cameraManager.setView(presetName);
-  }
-
-  focusClash(clashId) {
-    if (this.isAutoWalkthrough) this.setAutoWalkthrough(false);
-    const clash = this.clashManager.selectClash(clashId);
-    if (clash) {
-      this.cameraManager.focusOn(new THREE.Vector3(...clash.location), 14);
-    }
-    return clash;
-  }
-
-  setRenderMode(mode) {
-    this.renderMode = mode;
-    this.lighting.setRenderMode(mode);
-    this.building.setRenderMode(mode);
-    this.scene.background = new THREE.Color(mode === 'technical' ? 0x0A111C : 0x0C1522);
-    this.renderer.toneMappingExposure = mode === 'technical' ? 1.05 : 1.15;
-  }
-
-  rotateLeft() { this.cameraManager.rotateLeft(); }
-  rotateRight() { this.cameraManager.rotateRight(); }
-  tiltUp() { this.cameraManager.tiltUp(); }
-  tiltDown() { this.cameraManager.tiltDown(); }
-  zoomIn() { this.cameraManager.zoomIn(); }
-  zoomOut() { this.cameraManager.zoomOut(); }
-
-  setOnElementSelect(cb) { this.interaction.onElementSelected = cb; }
-  setOnClashSelect(cb) { this.interaction.onClashSelected = cb; this.clashManager.onClashSelectedCallback = cb; }
-  setOnDeselect(cb) { this.interaction.onDeselected = cb; }
-
-  destroy() {
-    this.isRunning = false;
-    this.resizeObserver.disconnect();
-    this.renderer.dispose();
-  }
-}

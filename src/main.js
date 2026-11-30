@@ -1,5 +1,6 @@
 import './styles/main.css';
 import './styles/model-explorer.css';
+import './styles/theme-redesign.css';
 
 import { createHeader } from './components/Header.js';
 import { createHero } from './components/Hero.js';
@@ -15,6 +16,7 @@ import { createContactSection } from './components/ContactSection.js';
 import { createJoinSection } from './components/JoinSection.js';
 import { createFooter } from './components/Footer.js';
 import { MepfWalkthrough } from './viewer/mepf-walkthrough.js';
+import { initCinematicMotion } from './utils/cinematic-motion.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const app = document.getElementById('app');
@@ -22,10 +24,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   app.innerHTML = '';
 
-  // 1. Mount Navigation Header
   app.appendChild(createHeader());
 
-  // 2. Mount Hero Banner & Continuous MEPF Flythrough Loop
   const hero = createHero();
   app.appendChild(hero);
 
@@ -34,10 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
     new MepfWalkthrough(walkthroughHost);
   }
 
-  // 3. Mount Single Unified Building 3D Model Explorer
   app.appendChild(createModelExplorer());
-
-  // 4. Mount Educational & Comparative Engineering Sections
   app.appendChild(createWhyBim());
   app.appendChild(createDimensionsSection());
   app.appendChild(createDisciplinesSection());
@@ -45,13 +42,10 @@ document.addEventListener('DOMContentLoaded', () => {
   app.appendChild(createStandardsSection());
   app.appendChild(createScanToBimSection());
   app.appendChild(createMythsSection());
-
-  // 5. Mount Engineering Contact & Advisory Section
   app.appendChild(createContactSection());
-
-  // 6. Mount Community Join Section
   app.appendChild(createJoinSection());
-
-  // 7. Mount Footer
   app.appendChild(createFooter());
+
+  // Activate scroll choreography, self-drawing SVG sketches, and elevation gauge
+  initCinematicMotion();
 });

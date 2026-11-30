@@ -6,7 +6,6 @@
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* Warm Beige & Architectural Orange Brand Palette */
   --bg-beige-primary: #F4EFE6;
   --bg-beige-secondary: #EAE1D0;
   --bg-beige-card: #FAF7F2;
@@ -17,12 +16,11 @@
 
   --brand-orange: #E05319;
   --brand-orange-hover: #C2410C;
-  --brand-orange-soft: rgba(224, 83, 25, 0.12);
   --brand-blue: #E05319;
   --brand-blue-light: #F97316;
 
-  --surface-dark: #181411;
-  --surface-dark-elevated: #221C18;
+  --surface-dark: #16120F;
+  --surface-dark-elevated: #211B17;
   --border-ink: rgba(17, 17, 17, 0.14);
   --border-dark: rgba(244, 239, 230, 0.14);
 }
@@ -40,8 +38,19 @@ body {
   overflow-x: hidden;
 }
 
+/* Subtle Architectural Paper Grain Texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 /* ==========================================================================
-   FROSTED WARM BEIGE HEADER & MINIMAL ARCHITECTURAL NAV
+   HEADER & STREAMLINED NAV
    ========================================================================== */
 .site-header {
   position: sticky;
@@ -51,6 +60,7 @@ body {
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   border-bottom: 1px solid var(--border-ink) !important;
+  transition: box-shadow 0.3s ease;
 }
 
 .nav-menu {
@@ -61,12 +71,12 @@ body {
   font-family: var(--font-display);
   font-weight: 600 !important;
   font-size: 14px !important;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--text-black) !important;
   position: relative;
   padding: 6px 0;
-  transition: color 0.2s ease;
+  transition: color 0.25s ease;
 }
 
 .nav-link::after {
@@ -77,7 +87,7 @@ body {
   width: 0;
   height: 2px;
   background: var(--brand-orange);
-  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .nav-link:hover,
@@ -91,19 +101,35 @@ body {
 }
 
 /* ==========================================================================
-   ARCHITECTURAL CINEMATIC HERO (WARM BEIGE + BLACK TEXT + ORANGE ACCENTS)
+   HERO & SELF-DRAWING ARCHITECTURAL SKETCH
    ========================================================================== */
 .hero-cinematic {
   position: relative;
   background-color: var(--bg-beige-primary);
-  background-image:
-    radial-gradient(circle at 85% 18%, rgba(224, 83, 25, 0.09) 0%, transparent 46%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='680' viewBox='0 0 960 680' fill='none'%3E%3Cg stroke='%23111111' stroke-opacity='0.075' stroke-width='1.15'%3E%3Cline x1='80' y1='40' x2='80' y2='640' stroke-dasharray='6 6'/%3E%3Cline x1='280' y1='40' x2='280' y2='640' stroke-dasharray='6 6'/%3E%3Cline x1='480' y1='40' x2='480' y2='640' stroke-dasharray='6 6'/%3E%3Cline x1='680' y1='40' x2='680' y2='640' stroke-dasharray='6 6'/%3E%3Cline x1='880' y1='40' x2='880' y2='640' stroke-dasharray='6 6'/%3E%3Cline x1='30' y1='560' x2='930' y2='560' stroke-width='1.8'/%3E%3Crect x='140' y='180' width='460' height='380'/%3E%3Crect x='340' y='95' width='480' height='465'/%3E%3Cline x1='140' y1='255' x2='820' y2='255'/%3E%3Cline x1='140' y1='330' x2='820' y2='330'/%3E%3Cline x1='140' y1='405' x2='820' y2='405'/%3E%3Cline x1='140' y1='480' x2='820' y2='480'/%3E%3Cline x1='340' y1='180' x2='820' y2='180'/%3E%3Cline x1='140' y1='180' x2='340' y2='95' stroke='%23E05319' stroke-opacity='0.22'/%3E%3Cline x1='600' y1='180' x2='820' y2='95' stroke='%23E05319' stroke-opacity='0.22'/%3E%3Ccircle cx='280' cy='28' r='11'/%3E%3Ccircle cx='480' cy='28' r='11'/%3E%3Ccircle cx='680' cy='28' r='11'/%3E%3C/g%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 2% top 12px;
-  background-size: 780px auto;
-  padding: 56px 0 72px;
+  background-image: radial-gradient(circle at 86% 16%, rgba(224, 83, 25, 0.1) 0%, transparent 46%);
+  padding: 56px 0 76px;
   border-bottom: 1px solid var(--border-ink);
+  overflow: hidden;
+}
+
+.hero-live-sketch {
+  position: absolute;
+  right: 1%;
+  top: 0;
+  width: min(820px, 68vw);
+  height: auto;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.arch-sketch-svg.draw-active .arch-draw-line {
+  animation: archStrokeDraw 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes archStrokeDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .hero-editorial-grid {
@@ -137,14 +163,50 @@ body {
   line-height: 1.65 !important;
 }
 
+/* Hero Staggered Entrance Animations */
+.hero-stagger-1 {
+  animation: heroRise 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+}
+.hero-stagger-2 {
+  animation: heroRise 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+.hero-stagger-3 {
+  animation: heroFrameExpand 1s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
+}
+
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroFrameExpand {
+  from {
+    opacity: 0;
+    transform: translateY(32px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ==========================================================================
+   CINEMA CAMERA VIEWPORT & VIEWFINDER RETICLE
+   ========================================================================== */
 .cinematic-frame-wrapper {
   position: relative;
   width: 100%;
-  height: 490px;
-  background: #16120F;
+  height: 510px;
+  background: #0E0B09;
   border-radius: 6px;
-  border: 1px solid var(--text-black);
-  box-shadow: 0 28px 60px -18px rgba(17, 17, 17, 0.28);
+  border: 1.5px solid var(--text-black);
+  box-shadow: 0 30px 64px -18px rgba(17, 17, 17, 0.32);
   overflow: hidden;
 }
 
@@ -154,35 +216,129 @@ body {
   }
 }
 
-.cinematic-frame-hud {
+.cinema-viewfinder-overlay {
   position: absolute;
-  left: 18px;
-  right: 18px;
-  bottom: 16px;
-  z-index: 3;
+  inset: 16px;
+  pointer-events: none;
+  z-index: 4;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(244, 239, 230, 0.88);
+}
+
+.vf-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: rgba(244, 239, 230, 0.65);
+  border-style: solid;
+}
+.vf-tl { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+.vf-tr { top: 0; right: 0; border-width: 1.5px 1.5px 0 0; }
+.vf-bl { bottom: 0; left: 0; border-width: 0 0 1.5px 1.5px; }
+.vf-br { bottom: 0; right: 0; border-width: 0 1.5px 1.5px 0; }
+
+.vf-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 18px;
+  color: rgba(224, 83, 25, 0.55);
+}
+
+.vf-top-meta,
+.vf-bottom-meta {
+  position: absolute;
+  left: 24px;
+  right: 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 16px;
-  background: rgba(244, 239, 230, 0.92);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(17, 17, 17, 0.2);
-  border-radius: 4px;
-  color: var(--text-black);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  pointer-events: none;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
 }
 
-.cinematic-live-dot {
+.vf-top-meta { top: 2px; }
+.vf-bottom-meta { bottom: 2px; opacity: 0.78; }
+
+.vf-rec-dot {
   display: inline-block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--brand-orange);
   margin-right: 8px;
-  box-shadow: 0 0 0 3px rgba(224, 83, 25, 0.25);
+  animation: recPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes recPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.85); }
+}
+
+/* ==========================================================================
+   SCROLL-CHOREOGRAPHED REVEAL TRANSITIONS
+   ========================================================================== */
+.cine-reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.78s cubic-bezier(0.16, 1, 0.3, 1) var(--cine-delay, 0ms),
+    transform 0.78s cubic-bezier(0.16, 1, 0.3, 1) var(--cine-delay, 0ms);
+}
+
+.cine-reveal.is-inview {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ==========================================================================
+   ARCHITECTURAL ELEVATION SCROLL RULER (RIGHT MARGIN)
+   ========================================================================== */
+#arch-elevation-ruler {
+  position: fixed;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+@media (max-width: 1100px) {
+  #arch-elevation-ruler {
+    display: none;
+  }
+}
+
+.ruler-track {
+  width: 3px;
+  height: 130px;
+  background: rgba(17, 17, 17, 0.16);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.ruler-fill {
+  width: 100%;
+  height: 0%;
+  background: var(--brand-orange);
+  transition: height 0.12s linear;
+}
+
+.ruler-readout {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-black);
+  background: rgba(244, 239, 230, 0.9);
+  border: 1px solid rgba(17, 17, 17, 0.2);
+  padding: 3px 6px;
+  border-radius: 3px;
 }
 
 /* ==========================================================================
@@ -193,18 +349,17 @@ body {
   background-color: var(--bg-beige-primary) !important;
   color: var(--text-black) !important;
   border-bottom: 1px solid var(--border-ink);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='600' viewBox='0 0 900 600' fill='none'%3E%3Cg stroke='%23111111' stroke-opacity='0.055' stroke-width='1'%3E%3Cpolygon points='450,80 760,225 450,370 140,225'/%3E%3Cpolygon points='450,160 760,305 450,450 140,305'/%3E%3Cpolygon points='450,240 760,385 450,530 140,385'/%3E%3Cline x1='450' y1='80' x2='450' y2='530'/%3E%3Cline x1='760' y1='225' x2='760' y2='385'/%3E%3Cline x1='140' y1='225' x2='140' y2='385'/%3E%3Cline x1='295' y1='152' x2='295' y2='458' stroke='%23E05319' stroke-opacity='0.14' stroke-dasharray='5 5'/%3E%3Cline x1='605' y1='152' x2='605' y2='458' stroke='%23E05319' stroke-opacity='0.14' stroke-dasharray='5 5'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='600' viewBox='0 0 900 600' fill='none'%3E%3Cg stroke='%23111111' stroke-opacity='0.06' stroke-width='1'%3E%3Cpolygon points='450,80 760,225 450,370 140,225'/%3E%3Cpolygon points='450,160 760,305 450,450 140,305'/%3E%3Cpolygon points='450,240 760,385 450,530 140,385'/%3E%3Cline x1='450' y1='80' x2='450' y2='530'/%3E%3Cline x1='760' y1='225' x2='760' y2='385'/%3E%3Cline x1='140' y1='225' x2='140' y2='385'/%3E%3Cline x1='295' y1='152' x2='295' y2='458' stroke='%23E05319' stroke-opacity='0.15' stroke-dasharray='5 5'/%3E%3Cline x1='605' y1='152' x2='605' y2='458' stroke='%23E05319' stroke-opacity='0.15' stroke-dasharray='5 5'/%3E%3C/g%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 2% bottom 16px;
+  background-position: right 2% calc(100% - 16px + var(--sketch-shift-y, 0px));
   background-size: 740px auto;
 }
 
 .section:not(.section-dark):nth-of-type(even) {
   background-color: var(--bg-beige-secondary) !important;
-  background-position: left 2% center;
+  background-position: left 2% calc(50% + var(--sketch-shift-y, 0px));
 }
 
-/* Force crisp black text across all light beige sections */
 .section:not(.section-dark) h1,
 .section:not(.section-dark) h2,
 .section:not(.section-dark) h3,
@@ -240,14 +395,14 @@ body {
 }
 
 /* ==========================================================================
-   ARCHITECTURAL ORANGE BUTTONS & TACTILE BEIGE CARDS
+   BUTTONS & TACTILE CARD MICRO-INTERACTIONS
    ========================================================================== */
 .btn {
   font-family: var(--font-display) !important;
   border-radius: 4px !important;
   font-weight: 600 !important;
   letter-spacing: 0.01em;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease !important;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, background 0.2s ease !important;
 }
 
 .btn-primary {
@@ -273,7 +428,7 @@ body {
   background: var(--bg-beige-card) !important;
   color: var(--text-black) !important;
   border: 1px solid #111111 !important;
-  box-shadow: 3px 3px 0px rgba(17, 17, 17, 0.2) !important;
+  box-shadow: 3px 3px 0px rgba(17, 17, 17, 0.22) !important;
 }
 
 .btn-secondary:hover,
@@ -281,10 +436,9 @@ body {
   background: #FFFFFF !important;
   border-color: var(--brand-orange) !important;
   color: var(--brand-orange) !important;
-  transform: translate(-1px, -1px);
+  transform: translate(-2px, -2px);
 }
 
-/* Cards inside Warm Beige Sections */
 .section:not(.section-dark) .card,
 .section:not(.section-dark) .why-card,
 .section:not(.section-dark) .dimension-card,
@@ -299,7 +453,7 @@ body {
   border: 1px solid rgba(17, 17, 17, 0.18) !important;
   border-radius: 6px !important;
   box-shadow: 0 10px 28px -12px rgba(17, 17, 17, 0.12) !important;
-  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.28s ease;
 }
 
 .section:not(.section-dark) .card:hover,
@@ -308,30 +462,13 @@ body {
 .section:not(.section-dark) .discipline-card:hover,
 .section:not(.section-dark) .standard-card:hover,
 .section:not(.section-dark) .myth-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-4px);
   border-color: var(--brand-orange) !important;
-  box-shadow: 0 16px 34px -12px rgba(224, 83, 25, 0.18) !important;
-}
-
-/* Form Inputs on Beige Canvas */
-.section:not(.section-dark) input,
-.section:not(.section-dark) select,
-.section:not(.section-dark) textarea {
-  background: #FFFFFF !important;
-  color: var(--text-black) !important;
-  border: 1px solid rgba(17, 17, 17, 0.25) !important;
-  border-radius: 4px !important;
-}
-
-.section:not(.section-dark) input:focus,
-.section:not(.section-dark) select:focus,
-.section:not(.section-dark) textarea:focus {
-  border-color: var(--brand-orange) !important;
-  outline: 2px solid rgba(224, 83, 25, 0.2);
+  box-shadow: 0 20px 38px -14px rgba(224, 83, 25, 0.22) !important;
 }
 
 /* ==========================================================================
-   3D VIEWPORT ATELIER STAGE & FOOTER (WARM ESPRESSO + ORANGE + BEIGE)
+   3D VIEWPORT ATELIER STAGE & FOOTER
    ========================================================================== */
 .section.section-dark {
   background-color: var(--surface-dark) !important;
@@ -374,7 +511,7 @@ body {
 }
 
 .site-footer.on-dark {
-  background-color: #130F0D !important;
+  background-color: #120E0C !important;
   border-top: 2px solid var(--brand-orange);
   color: var(--bg-beige-primary) !important;
 }
