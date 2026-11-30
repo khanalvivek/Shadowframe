@@ -178,4 +178,97 @@ export class BimViewerEngine {
     if (this.isAutoWalkthrough) this.setAutoWalkthrough(false);
     this.building.setStoreyFilter(storeyId, displayMode);
     this.clashManager.filterByStorey(storeyId);
-    if (storeyId !== 'all') {
+   if (storeyId !== 'all') {
+      const idx = parseInt(storeyId, 10);
+      const cfg = BIM_CONFIG.storeys.find((s) => s.id === idx);
+      this.cameraManager.focusStorey(cfg ? cfg.elevation + cfg.height / 2 : 12.0);
+    } else {
+      this.cameraManager.setView('iso');
+    }
+  }
+
+  setStoreyDisplayMode(displayMode) {
+    this.building.setStoreyDisplayMode(displayMode);
+  }
+
+  setLayer(layerId, isVisible) {
+    if (layerId === 'site') {
+      this.lighting.setSiteVisibility(isVisible);
+    } else {
+      this.building.setLayerVisibility(layerId, isVisible);
+    }
+  }
+
+  setExplode(isExploded) {
+    this.targetExplode = isExploded ? 2.2 : 0.0;
+  }
+
+  setGhostMode(enableGhost) {
+    this.building.setGhostMode(enableGhost);
+  }
+
+  setViewPreset(presetName) {
+    if (this.isAutoWalkthrough) this.setAutoWalkthrough(false);
+    this.cameraManager.setView(presetName);
+  }
+
+  focusClash(clashId) {
+    if (this.isAutoWalkthrough) this.setAutoWalkthrough(false);
+    const clash = this.clashManager.selectClash(clashId);
+    if (clash) {
+      this.cameraManager.focusOn(new THREE.Vector3(...clash.location), 14);
+    }
+    return clash;
+  }
+
+  setRenderMode(mode) {
+    this.renderMode = mode;
+    this.lighting.setRenderMode(mode);
+    this.building.setRenderMode(mode);
+    this.scene.background = new THREE.Color(mode === 'technical' ? 0x0C0A08 : 0x16120F);
+    this.renderer.toneMappingExposure = mode === 'technical' ? 1.05 : 1.18;
+  }
+
+  rotateLeft() {
+    this.cameraManager.rotateLeft();
+  }
+
+  rotateRight() {
+    this.cameraManager.rotateRight();
+  }
+
+  tiltUp() {
+    this.cameraManager.tiltUp();
+  }
+
+  tiltDown() {
+    this.cameraManager.tiltDown();
+  }
+
+  zoomIn() {
+    this.cameraManager.zoomIn();
+  }
+
+  zoomOut() {
+    this.cameraManager.zoomOut();
+  }
+
+  setOnElementSelect(cb) {
+    this.interaction.onElementSelected = cb;
+  }
+
+  setOnClashSelect(cb) {
+    this.interaction.onClashSelected = cb;
+    this.clashManager.onClashSelectedCallback = cb;
+  }
+
+  setOnDeselect(cb) {
+    this.interaction.onDeselected = cb;
+  }
+
+  destroy() {
+    this.isRunning = false;
+    this.resizeObserver.disconnect();
+    this.renderer.dispose();
+  }
+}
