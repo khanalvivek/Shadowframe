@@ -1,6 +1,7 @@
 import './styles/main.css';
 import './styles/model-explorer.css';
 import './styles/theme-redesign.css';
+import './styles/blog.css';
 
 import { createHeader } from './components/Header.js';
 import { createHero } from './components/Hero.js';
@@ -12,6 +13,7 @@ import { createLifecycleSection } from './components/LifecycleSection.js';
 import { createStandardsSection } from './components/StandardsSection.js';
 import { createScanToBimSection } from './components/ScanToBimSection.js';
 import { createMythsSection } from './components/MythsSection.js';
+import { createBlogSection } from './components/BlogSection.js';
 import { createContactSection } from './components/ContactSection.js';
 import { createJoinSection } from './components/JoinSection.js';
 import { createFooter } from './components/Footer.js';
@@ -42,6 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
   app.appendChild(createStandardsSection());
   app.appendChild(createScanToBimSection());
   app.appendChild(createMythsSection());
+  app.appendChild(createBlogSection());
   app.appendChild(createContactSection());
   app.appendChild(createJoinSection());
   app.appendChild(createFooter());
